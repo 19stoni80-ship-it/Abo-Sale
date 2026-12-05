@@ -60,6 +60,16 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .fbox .cnt{font-size:13px;text-align:right}
 .fbox .human{background:#f6f0e4;border:1px solid #e2d9c9;border-radius:12px;padding:12px 14px;margin:0 0 14px}
 .fbox .human b{color:#1d1a16}.fbox .human input{max-width:140px}.fbox .human span{display:block;font-size:13px;color:#6b6358;margin-top:6px}
+.fbox .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fbox .pics:empty{display:none}
+.fbox .pic{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:1px solid #e2d9c9;background:#f1ebe0}
+.fbox .pic img{width:100%;height:100%;object-fit:cover;display:block}
+.fbox .pic span{position:absolute;left:0;right:0;bottom:0;background:rgba(29,26,22,.7);color:#fff;font-size:12px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbox .pic button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(29,26,22,.8);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.fbox .pickbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:9px 14px;border:1.5px dashed #c9bda8;border-radius:10px;background:#fff;color:#1d1a16;font-weight:600;cursor:pointer;width:max-content}
+.fbox .pickbtn:hover{border-color:#1d1a16}.fbox .pickbtn input{position:absolute;opacity:0;width:1px;height:1px}
+.fbox .pickbtn:focus-within{outline:3px solid #d63a2a;outline-offset:2px}
+.fbox .pickbtn[aria-disabled=true]{opacity:.45;pointer-events:none}
 .fbox .done{background:#e3f3e6;border:1px solid #9fd3ab;border-radius:12px;padding:16px;color:#1d1a16}
 @media(max-width:520px){.fbox .frow{grid-template-columns:1fr}}
 @media(max-width:620px){.pbox{padding:26px 20px 20px}.pbox h2{font-size:40px}.pbox .games{grid-template-columns:1fr}.pbox .kv{grid-template-columns:1fr}.pbox .kv dt{margin-top:6px}}
@@ -449,6 +459,11 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
     </div>
     <label class="fld">Welches Spiel?<select id="fg" required><option value="">Bitte auswählen …</option></select></label>
     <label class="fld">Was ist geschehen?<textarea id="fx" maxlength="1000" rows="6" required placeholder="Zum Beispiel: Beim Speichern in Der Ankick kam die Meldung … Das ist passiert, nachdem ich …"></textarea><span class="cnt" id="fc">0 / 1000</span></label>
+    <div class="fld" style="margin-bottom:14px"><span>Bilder <span style="font-size:13px">(optional: bis zu 3, zusammen höchstens 10 MB – z. B. ein Bildschirmfoto)</span></span>
+      <div class="pics" id="fpics"></div>
+      <label class="pickbtn" id="fpick"><input type="file" id="ff" accept="image/jpeg,image/png,image/webp,image/gif" multiple><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M21 16l-5-5-8 8"/></svg><span>Bilder auswählen</span></label>
+      <span class="cnt" id="fsz" style="text-align:left">0 von 3 Bildern · 0,0 von 10 MB</span>
+    </div>
     <label class="fld" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Website<input id="fw" tabindex="-1" autocomplete="off"></label>
     <div class="human"><label class="fld" style="margin:0">Sicherheitsfrage: <b id="fq">…</b><input id="fa" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Antwort"></label><span>So stellen wir sicher, dass ein Mensch schreibt.</span></div>
     <button class="btn pri" id="fgo" style="width:100%">Meldung senden</button>
@@ -656,6 +671,37 @@ document.addEventListener('click',e=>{
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')closePlan()});
 
+/* Bilder zur Fehlermeldung: bis zu 3, zusammen höchstens 10 MB */
+const MAXPICS=3,MAXBYTES=10*1024*1024,PICTYPES=['image/jpeg','image/png','image/webp','image/gif'];
+let fPics=[];
+const mb=n=>(n/1048576).toLocaleString('de-AT',{minimumFractionDigits:1,maximumFractionDigits:1});
+const size=n=>n<1048576?Math.max(1,Math.round(n/1024))+' KB':mb(n)+' MB';
+function renderPics(){
+  const tot=fPics.reduce((n,p)=>n+p.file.size,0);
+  $('#fpics').innerHTML='';
+  fPics.forEach((p,i)=>{const d=document.createElement('div');d.className='pic';
+    const im=document.createElement('img');im.src=p.url;im.alt='Bild '+(i+1);d.appendChild(im);
+    const sp=document.createElement('span');sp.textContent=p.file.name+' · '+size(p.file.size);d.appendChild(sp);
+    const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Bild '+(i+1)+' entfernen');
+    b.addEventListener('click',()=>{URL.revokeObjectURL(p.url);fPics.splice(i,1);renderPics()});d.appendChild(b);
+    $('#fpics').appendChild(d)});
+  $('#fsz').textContent=`${fPics.length} von 3 Bildern · ${mb(tot)} von 10 MB`;
+  $('#fpick').setAttribute('aria-disabled',String(fPics.length>=MAXPICS));
+}
+function clearPics(){fPics.forEach(p=>URL.revokeObjectURL(p.url));fPics=[];renderPics()}
+$('#ff').addEventListener('change',e=>{
+  const m=$('#fmsg');m.textContent='';
+  for(const f of e.target.files){
+    if(fPics.length>=MAXPICS){m.textContent='Höchstens 3 Bilder.';break}
+    if(!PICTYPES.includes(f.type)){m.textContent=`„${f.name}“ ist kein Bild (erlaubt: JPG, PNG, WebP, GIF).`;continue}
+    const tot=fPics.reduce((n,p)=>n+p.file.size,0);
+    if(tot+f.size>MAXBYTES){m.textContent=`„${f.name}“ passt nicht mehr: zusammen höchstens 10 MB.`;continue}
+    fPics.push({file:f,url:URL.createObjectURL(f)});
+  }
+  e.target.value='';renderPics();
+});
+const toB64=f=>new Promise((ok,fail)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>fail(r.error);r.readAsDataURL(f)});
+
 /* Fehler melden: nur angemeldet; Benutzer und Uhrzeit fest eingetragen; Sicherheitsfrage vom Server */
 const fmtNow=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 let fTok=null,fTimer=null,fPreview=false;
@@ -671,7 +717,7 @@ async function openReport(){
   const f=$('#fform');f.querySelectorAll('.done').forEach(x=>x.remove());[...f.children].forEach(x=>x.hidden=false);
   $('#fu').value=ME?ME.username:'(Vorschau – nicht angemeldet)';
   $('#fg').innerHTML='<option value="">Bitte auswählen …</option>'+Object.entries(FZIELE).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
-  $('#fx').value='';$('#fc').textContent='0 / 1000';$('#fmsg').textContent='';$('#fw').value='';
+  $('#fx').value='';$('#fc').textContent='0 / 1000';clearPics();$('#fmsg').textContent='';$('#fw').value='';
   const tick=()=>{$('#ft').value=fmtNow(Date.now())};tick();clearInterval(fTimer);fTimer=setInterval(tick,1000);
   $('#fdlg').hidden=false;setTimeout(()=>$('#fg').focus(),30);
   try{await newQuestion()}catch(e){$('#fmsg').textContent=e.message}
@@ -691,10 +737,11 @@ $('#fform').addEventListener('submit',async e=>{
   if(fPreview){m.textContent='Vorschau: Auf der echten Seite wird die Meldung jetzt gesendet.';return}
   m.textContent='Wird gesendet …';$('#fgo').disabled=true;
   try{
-    const j=await api('/api/meldungen',{method:'POST',body:{game,text,antwort,token:fTok,website:$('#fw').value}});
+    const bilder=[];for(const p of fPics)bilder.push({name:p.file.name,data:await toB64(p.file)});
+    const j=await api('/api/meldungen',{method:'POST',body:{game,text,antwort,token:fTok,website:$('#fw').value,bilder}});
     const f=$('#fform');[...f.children].forEach(x=>{if(!x.classList.contains('x')&&x.id!=='fdt')x.hidden=true});
     const d=document.createElement('div');d.className='done';
-    d.innerHTML=`<p style="margin:0 0 6px"><b>Danke! Ihre Meldung ist angekommen.</b></p><p style="margin:0;font-size:15px">Meldung Nr. ${j.id} vom ${fmtNow(j.created)} zu „${FZIELE[game]}“. Wir kümmern uns darum.</p><button type="button" class="btn" style="margin-top:14px" id="fok">Schließen</button>`;
+    d.innerHTML=`<p style="margin:0 0 6px"><b>Danke! Ihre Meldung ist angekommen.</b></p><p style="margin:0;font-size:15px">Meldung Nr. ${j.id} vom ${fmtNow(j.created)} zu „${FZIELE[game]}“${j.bilder?` mit ${j.bilder} Bild${j.bilder>1?'ern':''}`:''}. Wir kümmern uns darum.</p><button type="button" class="btn" style="margin-top:14px" id="fok">Schließen</button>`;
     f.appendChild(d);$('#fok').addEventListener('click',closeReport);$('#fok').focus();clearInterval(fTimer);
   }catch(err){
     m.textContent=err.offline?'Der Server ist gerade nicht erreichbar. Bitte später noch einmal.':err.message;

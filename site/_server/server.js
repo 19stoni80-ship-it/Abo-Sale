@@ -20,6 +20,9 @@ const ADMIN_NAME = process.env.ADMIN_NAME || 'Thomas';
 const COOKIE_DOMAIN = (process.env.COOKIE_DOMAIN || '').replace(/^\./, ''); // z. B. tonisteiner.com
 const SESSION_DAYS = 30;
 const MAX_BODY = 64 * 1024;
+// Fehlermeldungen: bis zu 3 Bilder, zusammen höchstens 10 MB (als Base64 im JSON, daher größere Anfrage erlaubt)
+const MAX_IMAGES = 3, MAX_IMAGE_BYTES = 10 * 1024 * 1024, MAX_REPORT_BODY = 15 * 1024 * 1024;
+const IMG_DIR = path.join(DATA_DIR, 'meldungen');
 // Spiele, für die ein Konto freigeschaltet werden kann (Schlüssel = SSO_GAME im jeweiligen Spielserver)
 const GAMES = { erben: 'Die Erben 1980', ankick: 'Der Ankick', global: 'Global 1940' };
 const DEFAULT_GAMES = 'erben,ankick,global';
@@ -27,6 +30,7 @@ const DEFAULT_GAMES = 'erben,ankick,global';
 const REPORT_TARGETS = { ...GAMES };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
+fs.mkdirSync(path.join(DATA_DIR, 'meldungen'), { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'konten.db'));
 db.exec(`
 PRAGMA journal_mode=WAL;
@@ -38,12 +42,13 @@ CREATE TABLE IF NOT EXISTS users(
   created INTEGER NOT NULL, last_login INTEGER);
 CREATE TABLE IF NOT EXISTS meldungen(
   id INTEGER PRIMARY KEY, user_id INTEGER, username TEXT NOT NULL, game TEXT NOT NULL,
-  text TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'neu');
+  text TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'neu', bilder TEXT NOT NULL DEFAULT '[]');
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created INTEGER NOT NULL, expires INTEGER NOT NULL);
 `);
 
+try { db.exec("ALTER TABLE meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'"); } catch {}
 const now = () => Date.now();
 const genPassword = () => {
   const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -82,10 +87,10 @@ function send(res, code, obj, headers = {}) {
   res.end(obj === undefined ? '' : JSON.stringify(obj));
 }
 function redirect(res, to) { res.writeHead(302, { Location: to, 'Cache-Control': 'no-store', ...SEC }); res.end(); }
-function readBody(req) {
+function readBody(req, limit = MAX_BODY) {
   return new Promise((ok, fail) => {
     let size = 0; const parts = [];
-    req.on('data', c => { size += c.length; if (size > MAX_BODY) { fail(Object.assign(new Error('Anfrage zu groß'), { code: 413 })); req.destroy(); } else parts.push(c); });
+    req.on('data', c => { size += c.length; if (size > limit) { fail(Object.assign(new Error('Anfrage zu groß'), { code: 413 })); req.destroy(); } else parts.push(c); });
     req.on('end', () => { try { const t = Buffer.concat(parts).toString('utf8'); ok(t ? JSON.parse(t) : {}); } catch { fail(Object.assign(new Error('ungültiges JSON'), { code: 400 })); } });
     req.on('error', fail);
   });
@@ -167,7 +172,7 @@ async function api(req, res, url) {
     return send(res, 200, { token, frage: `Wie viel ist ${a} + ${b}?`, ziele: REPORT_TARGETS, zeit: now() });
   }
   if (p === '/api/meldungen' && m === 'POST') {
-    const b = await readBody(req);
+    const b = await readBody(req, MAX_REPORT_BODY);
     if (b.website) return send(res, 200, { ok: true });            // Lockfeld ausgefüllt: still verwerfen
     const q = questions.get(String(b.token || ''));
     if (!q || q.uid !== u.id || q.exp < now()) return send(res, 400, { error: 'Die Sicherheitsfrage ist abgelaufen. Bitte neu laden.', neueFrage: true });
@@ -179,10 +184,27 @@ async function api(req, res, url) {
     if (text.length > 1000) return send(res, 400, { error: 'Bitte höchstens 1000 Zeichen.' });
     const recent = db.prepare('SELECT COUNT(*) c FROM meldungen WHERE user_id=? AND created>?').get(u.id, now() - 3600e3).c;
     if (recent >= 5) return send(res, 429, { error: 'Sie haben in der letzten Stunde schon 5 Meldungen geschickt. Bitte später wieder.' });
+    // Bilder prüfen: höchstens 3, zusammen höchstens 10 MB, nur echte JPEG/PNG/WebP/GIF (am Dateianfang erkannt)
+    const imgs = Array.isArray(b.bilder) ? b.bilder : [];
+    if (imgs.length > MAX_IMAGES) return send(res, 400, { error: 'Bitte höchstens 3 Bilder anhängen.' });
+    const bufs = [];
+    for (const x of imgs) {
+      let buf; try { buf = Buffer.from(String(x && x.data || ''), 'base64'); } catch { buf = Buffer.alloc(0); }
+      const ext = buf.subarray(0, 3).equals(Buffer.from([0xff, 0xd8, 0xff])) ? 'jpg'
+        : buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) ? 'png'
+        : buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP' ? 'webp'
+        : buf.subarray(0, 4).toString('latin1') === 'GIF8' ? 'gif' : null;
+      if (!ext) return send(res, 400, { error: 'Bitte nur Bilder anhängen (JPG, PNG, WebP oder GIF).' });
+      bufs.push({ buf, ext });
+    }
+    if (bufs.reduce((n, x) => n + x.buf.length, 0) > MAX_IMAGE_BYTES) return send(res, 400, { error: 'Die Bilder sind zusammen größer als 10 MB.' });
     questions.delete(String(b.token));
     const t = now();
     const r = db.prepare('INSERT INTO meldungen(user_id,username,game,text,created) VALUES(?,?,?,?,?)').run(u.id, u.username, game, text, t);
-    return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), created: t });
+    const id = Number(r.lastInsertRowid), names = [];
+    bufs.forEach((x, i) => { const n = `${id}-${i + 1}.${x.ext}`; fs.writeFileSync(path.join(IMG_DIR, n), x.buf); names.push(n); });
+    if (names.length) db.prepare('UPDATE meldungen SET bilder=? WHERE id=?').run(JSON.stringify(names), id);
+    return send(res, 200, { ok: true, id, created: t, bilder: names.length });
   }
 
   // ---------- Verwaltung (nur Admin) ----------
@@ -205,13 +227,24 @@ async function api(req, res, url) {
       return send(res, 200, { username, display, password: pw });
     }
     if (p === '/api/admin/meldungen' && m === 'GET') {
-      const rows = db.prepare('SELECT id,username,game,text,created,status FROM meldungen ORDER BY status=\'neu\' DESC, created DESC LIMIT 500').all();
+      const rows = db.prepare('SELECT id,username,game,text,created,status,bilder FROM meldungen ORDER BY status=\'neu\' DESC, created DESC LIMIT 500').all();
       return send(res, 200, { meldungen: rows, ziele: { ...REPORT_TARGETS, seite: 'Abo-Seite oder Anmeldung' } }); // alter Eintrag bleibt lesbar
+    }
+    const bm = p.match(/^\/api\/admin\/meldungen\/bild\/(\d+-[1-3]\.(jpg|png|webp|gif))$/);
+    if (bm && m === 'GET') {
+      const f = path.join(IMG_DIR, bm[1]);
+      if (!fs.existsSync(f)) return send(res, 404, { error: 'Bild nicht gefunden.' });
+      res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }[bm[2]], 'Cache-Control': 'private, no-store', 'Content-Disposition': 'inline', ...SEC });
+      return res.end(fs.readFileSync(f));
     }
     const fm = p.match(/^\/api\/admin\/meldungen\/(\d+)\/(erledigt|offen|delete)$/);
     if (fm && m === 'POST') {
       const id = +fm[1];
-      if (fm[2] === 'delete') db.prepare('DELETE FROM meldungen WHERE id=?').run(id);
+      if (fm[2] === 'delete') {
+        const r = db.prepare('SELECT bilder FROM meldungen WHERE id=?').get(id);
+        try { for (const n of JSON.parse(r ? r.bilder : '[]')) fs.unlinkSync(path.join(IMG_DIR, path.basename(n))); } catch {}
+        db.prepare('DELETE FROM meldungen WHERE id=?').run(id);
+      }
       else db.prepare('UPDATE meldungen SET status=? WHERE id=?').run(fm[2] === 'erledigt' ? 'erledigt' : 'neu', id);
       return send(res, 200, { ok: true });
     }
