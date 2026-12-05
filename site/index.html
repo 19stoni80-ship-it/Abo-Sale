@@ -143,7 +143,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <div id="erben" style="display: flex; flex-wrap: wrap; border-radius: 18px; overflow: hidden; background: #fcfbf7; color: #172a63; border: 1px solid #d8deee">
 <img src="img/onkel.jpg" alt="Onkel Friedrich" style="flex: 1 1 300px; min-width: 0; width: 300px; max-height: 420px; object-fit: cover; object-position: 50% 20%">
 <div style="flex: 999 1 460px; min-width: 0; padding: 40px 44px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #2448a6">Handels- und Sammlerspiel · 1980–1994</p>
+<p style="margin: 0; font-size: 14px; font-weight: 700; color: #2448a6">Handels- und Sammlerspiel · 1980–1994 · <span data-alter="erben">ab 8 Jahren</span></p>
 <h3 style="margin: 6px 0 12px; font: 700 52px/1 'Cormorant Garamond', serif">Die Erben 1980</h3>
 <p style="margin: 0 0 18px; max-width: 54ch">Onkel Friedrich in Wien hat vier Erben und ein Testament: Wer bis Silvester 1994 das größte Handelshaus aufbaut und seine 100 gestohlenen Gemälde zurückbringt, erbt alles.</p>
 <div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; font-size: 14px; font-weight: 600"><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">40 Handelsstädte</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">13 Waren</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">Kunstauktionen</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">Mehrspieler</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">6 Sprachen</span></div>
@@ -160,7 +160,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 </div>
 </div>
 <div style="padding: 30px 32px 34px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d62828">Fußballmanager</p>
+<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d62828">Fußballmanager · <span data-alter="ankick">ab 8 Jahren</span></p>
 <h3 style="margin: 6px 0 12px; font: 800 46px/1 'Saira Condensed', sans-serif; text-transform: uppercase">Der Ankick</h3>
 <p style="margin: 0 0 18px">Übernehmen Sie einen Verein aus 30 Ligen, stellen Sie die Elf auf der Taktiktafel auf, verhandeln Sie Transfers und erleben Sie jedes Spiel live mit LED-Anzeigetafel.</p>
 <a href="#der-ankick" style="font-weight: 700; color: #d62828">Zur Spielvorstellung</a>
@@ -171,7 +171,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <img src="img/karte.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; filter: sepia(.6) saturate(.7) brightness(.7)">
 </div>
 <div style="padding: 30px 32px 34px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d8b25a">Rundenstrategie · 9 Mächte</p>
+<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d8b25a">Rundenstrategie · 9 Mächte · <span data-alter="global">ab 14 Jahren</span></p>
 <h3 style="margin: 6px 0 12px; font: 400 42px/1 'Special Elite', monospace">Global 1940</h3>
 <p style="margin: 0 0 18px; color: #d7d0bd">Der Zweite Weltkrieg auf einer Weltkarte mit rund 190 Landgebieten und 85 Seezonen. Gegen Freunde am selben Tisch oder gegen den Computer.</p>
 <a href="#global-1940" style="font-weight: 700; color: #d8b25a">Zur Spielvorstellung</a>
@@ -755,6 +755,7 @@ $('#fform').addEventListener('submit',async e=>{
   $('#fgo').disabled=false;
 });
 
+fetch('/api/spiele').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.alter)document.querySelectorAll('[data-alter]').forEach(e=>{const v=j.alter[e.dataset.alter];if(v!=null)e.textContent=`ab ${v} Jahren`})}).catch(()=>{});
 api('/api/me?mehr').then(j=>{if(j&&j.user){setMe(j.user);if(j.user.mustChange)openPw()}}).catch(()=>{});
 route();
 }

@@ -49,6 +49,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mu);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
 td{padding:10px;border-bottom:1px solid #eee6d6;vertical-align:middle}
 .thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.thumbs img{width:88px;height:66px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);display:block}
+.jug{display:grid;gap:6px;min-width:190px}.jug input,.jug select{font:500 14.5px Figtree,sans-serif;padding:7px 9px;border:1.5px solid var(--ln);border-radius:8px;background:#fff;min-height:38px;width:100%}
 td.txt{min-width:260px;max-width:520px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
 tr.off td{color:#a39a8c}
 .tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eee6d6;color:var(--mu);white-space:nowrap}
@@ -99,9 +100,15 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   <div class="card">
     <h2>Alle Zugänge <span class="mu sm" id="cnt" style="font-family:Figtree;font-weight:600"></span></h2>
     <div class="scroll"><table>
-      <thead><tr><th>Name</th><th>Benutzer</th><th>Status</th><th>Spiele</th><th>Zuletzt angemeldet</th><th></th></tr></thead>
+      <thead><tr><th>Name</th><th>Benutzer</th><th>Status</th><th>Spiele</th><th>Jahrgang &amp; Familie</th><th>Zuletzt angemeldet</th><th></th></tr></thead>
       <tbody id="ulist"><tr><td colspan="6" class="mu">Wird geladen …</td></tr></tbody>
     </table></div>
+  </div>
+
+  <div class="card" id="alter">
+    <h2>Altersgrenzen</h2>
+    <p class="lead" style="margin:4px 0 14px">Mindestalter je Spiel. Konten mit Jahrgang werden ab dem 1. Jänner nach dem Jahr freigeschaltet, in dem sie das Alter erreichen. Konten ohne Jahrgang gelten als volljährig – außer Familienmitglieder: Die brauchen einen Jahrgang.</p>
+    <form id="ageform" class="row" style="display:flex;gap:14px;flex-wrap:wrap;align-items:end" novalidate><span id="agefields" style="display:contents"></span><button class="btn pri" type="submit">Speichern</button><span class="err" id="ageerr" aria-live="polite" style="margin:0"></span></form>
   </div>
 
   <div class="card" id="fehler">
@@ -158,11 +165,19 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
       const st=[u.admin?'<span class="tag a">Admin</span>':'',u.disabled?'<span class="tag">gesperrt</span>':'<span class="tag g">aktiv</span>',u.mustChange?'<span class="tag y">Erst-Passwort</span>':'',u.deleteRequested?`<span class="tag a" title="beantragt am ${dt(u.deleteRequested)}">Löschung beantragt</span>`:''].join(' ');
       const k=x=>x+':'+u.id;const lbl=(x,t,c)=>confirmKey===k(x)?c:t;
       const gs=Object.entries(GAMES).map(([g,n])=>`<label class="chk sm"><input type="checkbox" data-games="${u.id}" value="${esc(g)}" ${u.games.includes(g)?'checked':''}> ${esc(n)}</label>`).join('');
-      return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td class="sm">${dt(u.lastLogin)}</td>
+      const nMem=users.filter(x=>x.manager===u.id).length;
+      const mgrOpts='<option value="">kein Familien-Abo</option>'+users.filter(x=>x.id!==u.id&&!x.manager).map(x=>`<option value="${x.id}" ${u.manager===x.id?'selected':''}>Mitglied bei ${esc(x.display)}</option>`).join('');
+      const fam=`<div class="jug"><input type="number" inputmode="numeric" min="1900" max="2100" placeholder="Jahrgang" aria-label="Jahrgang von ${esc(u.display)}" data-jg="${u.id}" value="${u.jahrgang||''}">
+        ${nMem?`<span class="tag g">verwaltet ${nMem} Mitglied${nMem>1?'er':''}</span>`:`<select data-mgr="${u.id}" aria-label="Familie von ${esc(u.display)}">${mgrOpts}</select>`}
+        ${u.limitMin?`<span class="mu sm">Limit ${u.limitMin} Min./Tag</span>`:''}${u.mpAus?'<span class="mu sm">Mehrspieler aus</span>':''}</div>`;
+      return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td>${fam}</td><td class="sm">${dt(u.lastLogin)}</td>
       <td><div class="acts"><button class="btn sm" data-act="reset" data-id="${u.id}">${lbl('reset','Passwort zurücksetzen','Wirklich zurücksetzen?')}</button>${self?'':`<button class="btn sm" data-act="toggle" data-id="${u.id}">${u.disabled?'Entsperren':lbl('toggle','Sperren','Wirklich sperren?')}</button><button class="btn sm" data-act="admin" data-id="${u.id}">${u.admin?lbl('admin','Admin entziehen','Wirklich entziehen?'):lbl('admin','Zum Admin machen','Wirklich Admin?')}</button><button class="btn sm warn" data-act="delete" data-id="${u.id}">${lbl('delete','Löschen','Endgültig löschen?')}</button>`}</div></td></tr>`}).join('');
   }
   async function load(){const j=await api('/api/admin/users');if(j.games)GAMES=j.games;users=j.users;render()}
-  $('#ulist').addEventListener('change',async e=>{const c=e.target.closest('input[data-games]');if(!c)return;const id=c.dataset.games;
+  $('#ulist').addEventListener('change',async e=>{const j=e.target.closest('[data-jg],[data-mgr]');if(j){$('#nerr').textContent='';
+      const id=j.dataset.jg||j.dataset.mgr,body=j.dataset.jg?{jahrgang:j.value===''?null:+j.value}:{manager:j.value===''?null:+j.value};
+      try{await api(`/api/admin/users/${id}/jugend`,{method:'POST',body})}catch(x){$('#nerr').textContent=x.message;$('#nerr').scrollIntoView({block:'center'})}return load()}
+    const c=e.target.closest('input[data-games]');if(!c)return;const id=c.dataset.games;
     const games=[...document.querySelectorAll(`input[data-games="${id}"]:checked`)].map(x=>x.value);
     try{await api(`/api/admin/users/${id}/games`,{method:'POST',body:{games}})}catch(x){$('#nerr').textContent=x.message}load()});
   $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id,key=act+':'+id;
@@ -234,6 +249,12 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   $('#clx').addEventListener('click',()=>$('#cldlg').close());
   $('#cldlg').addEventListener('click',e=>{if(e.target.id==='cldlg')$('#cldlg').close()});
 
+
+  // ---------- Altersgrenzen ----------
+  async function loadA(){const j=await api('/api/admin/alter');
+    $('#agefields').innerHTML=Object.entries(j.games).map(([g,n])=>`<label>${esc(n)}<input type="number" min="0" max="18" data-age="${g}" value="${j.alter[g]}" style="display:block;width:110px;margin-top:5px;font:500 16px Figtree,sans-serif;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px"></label>`).join('')}
+  $('#ageform').addEventListener('submit',async e=>{e.preventDefault();const o={};document.querySelectorAll('[data-age]').forEach(i=>o[i.dataset.age]=+i.value);
+    try{await api('/api/admin/alter',{method:'POST',body:o});$('#ageerr').style.color='var(--ok)';$('#ageerr').textContent='Gespeichert.';load()}catch(x){$('#ageerr').style.color='';$('#ageerr').textContent=x.message}});
   // ---------- Neuigkeiten ----------
   let nconfirm='';
   async function loadN(){const j=await api('/api/admin/news');const rows=j.news||[];
@@ -245,7 +266,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   function alertErr(x){$('#nerr').textContent=x.message}
   $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
   newGames();
-  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF();loadN()}).catch(()=>{});
+  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF();loadN();loadA()}).catch(()=>{});
 })();
 </script>
 </body>

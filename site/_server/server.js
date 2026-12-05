@@ -50,7 +50,11 @@ CREATE TABLE IF NOT EXISTS sessions(
 
 for (const c of ["meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'", 'meldungen ADD COLUMN updated INTEGER',
   'meldungen ADD COLUMN user_seen INTEGER NOT NULL DEFAULT 1', 'users ADD COLUMN news_seen INTEGER NOT NULL DEFAULT 0',
-  'users ADD COLUMN delete_requested INTEGER']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
+  'users ADD COLUMN delete_requested INTEGER', 'users ADD COLUMN birth_year INTEGER', 'users ADD COLUMN manager_id INTEGER',
+  'users ADD COLUMN limit_min INTEGER', 'users ADD COLUMN mp_off INTEGER NOT NULL DEFAULT 0']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
+db.exec(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS playday(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL, tag TEXT NOT NULL,
+  sek INTEGER NOT NULL DEFAULT 0, zuletzt INTEGER NOT NULL, PRIMARY KEY(user_id, game, tag));`);
 db.exec(`CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY, title TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL);`);
 // Adressen der Spiele für das Benutzerkonto (lokal zum Testen über GAME_URLS als JSON überschreibbar)
 let GAME_URLS = { erben: 'https://erben.tonisteiner.com', ankick: 'https://ankick.tonisteiner.com', global: 'https://global-1940.tonisteiner.com' };
@@ -119,7 +123,38 @@ function currentUser(req) {
   return r && !r.disabled ? r : null;
 }
 const gameList = s => String(s || '').split(',').map(x => x.trim()).filter(x => GAMES[x]);
-const pub = u => ({ id: u.id, username: u.username, display: u.display, admin: !!u.is_admin, mustChange: !!u.must_change, games: gameList(u.games) });
+
+// ---------- Jugendschutz: Mindestalter je Spiel, Jahrgang, Tageslimit, Mehrspieler ----------
+const DEFAULT_MIN_AGE = { erben: 8, ankick: 8, global: 14 };
+const MAX_FAMILY_MEMBERS = 3; // plus Verwalter = 4 Konten
+function minAges() {
+  let v = {}; try { v = JSON.parse(db.prepare("SELECT v FROM settings WHERE k='min_age'").get()?.v || '{}'); } catch {}
+  const o = {}; for (const g of Object.keys(GAMES)) o[g] = Number.isInteger(v[g]) ? v[g] : DEFAULT_MIN_AGE[g] || 0; return o;
+}
+const thisYear = () => +new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' }).slice(0, 4);
+const tagVienna = t => new Date(t).toLocaleDateString('sv-SE', { timeZone: 'Europe/Vienna' });
+// Nur das Geburtsjahr ist bekannt: gerechnet wird vorsichtig mit dem Alter, das sicher erreicht ist
+// (Jahrgang 2012 gilt 2026 als 13 und ab 1. Jänner 2027 als 14).
+const ageOf = u => u.birth_year ? thisYear() - u.birth_year - 1 : null;
+const todaySec = uid => db.prepare('SELECT COALESCE(SUM(sek),0) s FROM playday WHERE user_id=? AND tag=?').get(uid, tagVienna(now())).s;
+function jugend(u) {
+  const granted = gameList(u.games), gesperrt = {}, mins = minAges();
+  let limit = null;
+  if (!u.is_admin) {
+    const age = ageOf(u);
+    for (const g of granted) {
+      if (age === null && u.manager_id) gesperrt[g] = { grund: 'jahrgang' };
+      else if (age !== null && age < mins[g]) gesperrt[g] = { grund: 'alter', ab: mins[g], frei: u.birth_year + mins[g] + 1 };
+    }
+    if (u.limit_min) {
+      const heute = todaySec(u.id), rest = Math.max(0, u.limit_min * 60 - heute);
+      limit = { min: u.limit_min, heute, rest };
+      if (rest <= 0) for (const g of granted) if (!gesperrt[g]) gesperrt[g] = { grund: 'limit', min: u.limit_min };
+    }
+  }
+  return { games: granted.filter(g => !gesperrt[g]), gesperrt, limit, mpAus: !u.is_admin && !!u.mp_off, jahrgang: u.birth_year || null, alter: ageOf(u) };
+}
+const pub = u => ({ id: u.id, username: u.username, display: u.display, admin: !!u.is_admin, mustChange: !!u.must_change, ...jugend(u) });
 const pubPlus = u => ({ ...pub(u), hinweise: u.must_change ? 0 : hinweise(u) });
 const validUser = s => typeof s === 'string' && /^[a-z0-9._-]{3,24}$/.test(s);
 const validPw = s => typeof s === 'string' && s.length >= 8 && s.length <= 200;
@@ -158,10 +193,17 @@ async function api(req, res, url) {
     const t = cookies(req).tsid; if (t) db.prepare('DELETE FROM sessions WHERE token=?').run(t);
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
+  if (p === '/api/spiele' && m === 'GET') return send(res, 200, { games: GAMES, alter: minAges() });
   const u = currentUser(req);
   if (!u) return send(res, 401, { error: 'Bitte anmelden.' });
 
-  if (p === '/api/me' && m === 'GET') return send(res, 200, { user: url.searchParams.has('mehr') ? pubPlus(u) : pub(u) });
+  if (p === '/api/me' && m === 'GET') {
+    // Ein Spiel meldet beim Prüfen die heutige Spielzeit dieser Person in diesem Spiel (für das Tageslimit)
+    const sg = url.searchParams.get('spiel'), hs = Math.floor(+url.searchParams.get('heute'));
+    if (GAMES[sg] && hs >= 0 && hs <= 86400) db.prepare(`INSERT INTO playday(user_id,game,tag,sek,zuletzt) VALUES(?,?,?,?,?)
+      ON CONFLICT(user_id,game,tag) DO UPDATE SET sek=MAX(sek,excluded.sek), zuletzt=CASE WHEN excluded.sek>sek THEN excluded.zuletzt ELSE zuletzt END`).run(u.id, sg, tagVienna(now()), hs, now());
+    return send(res, 200, { user: url.searchParams.has('mehr') ? pubPlus(u) : pub(u) });
+  }
   if (p === '/api/password' && m === 'POST') {
     const b = await readBody(req);
     if (!checkPw(String(b.old || ''), u.pass)) return send(res, 400, { error: 'Das bisherige Passwort stimmt nicht.' });
@@ -180,8 +222,55 @@ async function api(req, res, url) {
       .map(r => { let n = []; try { n = JSON.parse(r.bilder); } catch {} return { id: r.id, game: r.game, text: r.text, created: r.created, status: r.status, updated: r.updated, neu: !r.seen, bilder: n }; });
     const news = db.prepare('SELECT id,title,text,created FROM news ORDER BY created DESC LIMIT 20').all().map(n => ({ ...n, neu: n.created > (u.news_seen || 0) }));
     const sitzungen = db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=? AND expires>?').get(u.id, now()).c;
-    return send(res, 200, { user: { ...pubPlus(u), created: u.created, lastLogin: u.last_login, deleteRequested: u.delete_requested || null, sitzungen },
+    const mgr = u.manager_id ? db.prepare('SELECT display FROM users WHERE id=?').get(u.manager_id) : null;
+    const nMem = db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(u.id).c;
+    return send(res, 200, { user: { ...pubPlus(u), created: u.created, lastLogin: u.last_login, deleteRequested: u.delete_requested || null, sitzungen,
+      granted: gameList(u.games), verwalter: mgr ? mgr.display : null, familie: nMem }, alterGrenzen: minAges(),
       games: GAMES, gameUrls: GAME_URLS, ziele: REPORT_TARGETS, meldungen: meld, news });
+  }
+
+  // ---------- Familie (Verwalter sieht und regelt Jahrgang, Tageslimit, Mehrspieler seiner Mitglieder) ----------
+  const famRow = x => {
+    const j = jugend(x), adult = j.alter !== null && j.alter >= 18 || (j.alter === null && !x.manager_id), t7 = tagVienna(now() - 6 * 864e5);
+    const o = { id: x.id, username: x.username, display: x.display, lastLogin: x.last_login, jahrgang: j.jahrgang, alter: j.alter, erwachsen: adult,
+      games: gameList(x.games), gesperrt: j.gesperrt, limit: x.limit_min || null, mpAus: !!x.mp_off };
+    if (!adult) { // Spielzeit nur bei Minderjährigen
+      const t = tagVienna(now());
+      o.heute = db.prepare('SELECT COALESCE(SUM(sek),0) s FROM playday WHERE user_id=? AND tag=?').get(x.id, t).s;
+      o.woche = db.prepare('SELECT COALESCE(SUM(sek),0) s FROM playday WHERE user_id=? AND tag>=?').get(x.id, t7).s;
+      o.zuletzt = db.prepare('SELECT MAX(zuletzt) z FROM playday WHERE user_id=?').get(x.id).z || null;
+      o.proSpiel = Object.fromEntries(db.prepare('SELECT game, SUM(sek) s FROM playday WHERE user_id=? AND tag>=? GROUP BY game').all(x.id, t7).map(r => [r.game, r.s]));
+    }
+    return o;
+  };
+  if (p === '/api/konto/familie' && m === 'GET') {
+    const mem = db.prepare('SELECT * FROM users WHERE manager_id=? ORDER BY display').all(u.id);
+    return send(res, 200, { mitglieder: mem.map(famRow), max: MAX_FAMILY_MEMBERS, alter: minAges(), games: GAMES });
+  }
+  const fmm = p.match(/^\/api\/konto\/familie\/(\d+)$/);
+  if (fmm && m === 'POST') {
+    const x = db.prepare('SELECT * FROM users WHERE id=? AND manager_id=?').get(+fmm[1], u.id);
+    if (!x) return send(res, 404, { error: 'Dieses Mitglied gehört nicht zu Ihrer Familie.' });
+    const b = await readBody(req);
+    if ('jahrgang' in b) {
+      const y = +b.jahrgang;
+      if (!Number.isInteger(y) || y < thisYear() - 110 || y > thisYear()) return send(res, 400, { error: 'Bitte einen gültigen Jahrgang wählen.' });
+      db.prepare('UPDATE users SET birth_year=? WHERE id=?').run(y, x.id);
+    }
+    if ('limit' in b) {
+      const l = b.limit === null || b.limit === '' ? null : +b.limit;
+      if (l !== null && !(Number.isInteger(l) && l >= 15 && l <= 600)) return send(res, 400, { error: 'Tageslimit: 15 bis 600 Minuten oder kein Limit.' });
+      db.prepare('UPDATE users SET limit_min=? WHERE id=?').run(l, x.id);
+    }
+    if ('mpAus' in b) db.prepare('UPDATE users SET mp_off=? WHERE id=?').run(b.mpAus ? 1 : 0, x.id);
+    return send(res, 200, { ok: true, mitglied: famRow(db.prepare('SELECT * FROM users WHERE id=?').get(x.id)) });
+  }
+  if (p === '/api/konto/jahrgang' && m === 'POST') { // eigener Jahrgang, nur für Konten ohne Familienverwalter
+    if (u.manager_id) return send(res, 403, { error: 'Den Jahrgang trägt der Verwalter Ihres Familien-Abos ein.' });
+    const y = +(await readBody(req)).jahrgang;
+    if (!Number.isInteger(y) || y < thisYear() - 110 || y > thisYear() - 18) return send(res, 400, { error: 'Konten ohne Familien-Abo sind für Volljährige. Bitte einen gültigen Jahrgang wählen.' });
+    db.prepare('UPDATE users SET birth_year=? WHERE id=?').run(y, u.id);
+    return send(res, 200, { ok: true });
   }
   if (p === '/api/konto/gelesen' && m === 'POST') {
     db.prepare('UPDATE meldungen SET user_seen=1 WHERE user_id=?').run(u.id);
@@ -264,9 +353,10 @@ async function api(req, res, url) {
   if (p.startsWith('/api/admin/')) {
     if (!u.is_admin) return send(res, 403, { error: 'Nur für den Administrator.' });
     if (p === '/api/admin/users' && m === 'GET') {
-      const users = db.prepare(`SELECT id,username,display,is_admin admin,disabled,must_change mustChange,games,created,last_login lastLogin,delete_requested deleteRequested
+      const users = db.prepare(`SELECT id,username,display,is_admin admin,disabled,must_change mustChange,games,created,last_login lastLogin,delete_requested deleteRequested,
+        birth_year jahrgang, manager_id manager, limit_min limitMin, mp_off mpAus
         FROM users ORDER BY is_admin DESC, username`).all().map(x => ({ ...x, games: gameList(x.games) }));
-      return send(res, 200, { users, games: GAMES });
+      return send(res, 200, { users, games: GAMES, alter: minAges() });
     }
     if (p === '/api/admin/users' && m === 'POST') {
       const b = await readBody(req);
@@ -278,6 +368,35 @@ async function api(req, res, url) {
       const pw = genPassword();
       db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created) VALUES(?,?,?,?,1,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now());
       return send(res, 200, { username, display, password: pw });
+    }
+    if (p === '/api/admin/alter' && m === 'GET') return send(res, 200, { alter: minAges(), games: GAMES });
+    if (p === '/api/admin/alter' && m === 'POST') {
+      const b = await readBody(req), o = {};
+      for (const g of Object.keys(GAMES)) { const v = +b[g]; if (!Number.isInteger(v) || v < 0 || v > 18) return send(res, 400, { error: 'Mindestalter: 0 bis 18 Jahre.' }); o[g] = v; }
+      db.prepare("INSERT INTO settings(k,v) VALUES('min_age',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v").run(JSON.stringify(o));
+      return send(res, 200, { ok: true, alter: o });
+    }
+    const jm = p.match(/^\/api\/admin\/users\/(\d+)\/jugend$/);
+    if (jm && m === 'POST') {
+      const x = db.prepare('SELECT * FROM users WHERE id=?').get(+jm[1]); if (!x) return send(res, 404, { error: 'Unbekannter Zugang.' });
+      const b = await readBody(req);
+      if ('jahrgang' in b) {
+        const y = b.jahrgang === null || b.jahrgang === '' ? null : +b.jahrgang;
+        if (y !== null && (!Number.isInteger(y) || y < thisYear() - 110 || y > thisYear())) return send(res, 400, { error: 'Bitte einen gültigen Jahrgang.' });
+        db.prepare('UPDATE users SET birth_year=? WHERE id=?').run(y, x.id);
+      }
+      if ('manager' in b) {
+        const mid = b.manager === null || b.manager === '' ? null : +b.manager;
+        if (mid !== null) {
+          const mg = db.prepare('SELECT * FROM users WHERE id=?').get(mid);
+          if (!mg || mid === x.id) return send(res, 400, { error: 'Ungültiger Verwalter.' });
+          if (mg.manager_id) return send(res, 400, { error: `${mg.display} ist selbst Mitglied einer Familie und kann keine verwalten.` });
+          if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(x.id).c) return send(res, 400, { error: `${x.display} verwaltet selbst eine Familie.` });
+          if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=? AND id<>?').get(mid, x.id).c >= MAX_FAMILY_MEMBERS) return send(res, 400, { error: `Die Familie von ${mg.display} ist schon voll (höchstens ${MAX_FAMILY_MEMBERS + 1} Konten).` });
+        }
+        db.prepare('UPDATE users SET manager_id=? WHERE id=?').run(mid, x.id);
+      }
+      return send(res, 200, { ok: true });
     }
     if (p === '/api/admin/news' && m === 'GET') return send(res, 200, { news: db.prepare('SELECT id,title,text,created FROM news ORDER BY created DESC LIMIT 100').all() });
     if (p === '/api/admin/news' && m === 'POST') {
@@ -333,7 +452,7 @@ async function api(req, res, url) {
       if (id === u.id) return send(res, 400, { error: 'Den eigenen Zugang kannst du hier nicht sperren, löschen oder herabstufen.' });
       if (mm[2] === 'toggle') { db.prepare('UPDATE users SET disabled=1-disabled WHERE id=?').run(id); db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); return send(res, 200, { ok: true }); }
       if (mm[2] === 'admin') { db.prepare('UPDATE users SET is_admin=1-is_admin WHERE id=?').run(id); return send(res, 200, { ok: true }); }
-      if (mm[2] === 'delete') { db.prepare('DELETE FROM users WHERE id=?').run(id); return send(res, 200, { ok: true }); }
+      if (mm[2] === 'delete') { db.prepare('UPDATE users SET manager_id=NULL WHERE manager_id=?').run(id); db.prepare('DELETE FROM users WHERE id=?').run(id); return send(res, 200, { ok: true }); }
     }
   }
   return send(res, 404, { error: 'Unbekannt' });
