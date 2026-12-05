@@ -586,7 +586,7 @@ async function api(req, res, url) {
 }
 
 // ---------- Seiten und Dateien ----------
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.pdf': 'application/pdf' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.pdf': 'application/pdf', '.mp4': 'video/mp4' };
 const PROTECTED = { '/verwaltung.html': 'admin', '/konto.html': 'user' };
 const cache = new Map();
 function serveStatic(req, res, url) {
@@ -606,6 +606,15 @@ function serveStatic(req, res, url) {
   fs.stat(f, (err, st) => {
     if (err || !st.isFile()) { res.writeHead(404, SEC); return res.end('Nicht gefunden'); }
     const type = TYPES[path.extname(f)] || 'application/octet-stream';
+    if (type === 'video/mp4') { // Videos mit Byte-Bereichen (Safari/iOS brauchen das)
+      const size = st.size, m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+      const base = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=86400', ...SEC };
+      if (!m) { res.writeHead(200, { ...base, 'Content-Length': size }); return req.method === 'HEAD' ? res.end() : fs.createReadStream(f).pipe(res); }
+      let a = m[1] === '' ? Math.max(0, size - (+m[2] || 0)) : +m[1], b = m[1] !== '' && m[2] !== '' ? Math.min(+m[2], size - 1) : size - 1;
+      if (a > b || a >= size) { res.writeHead(416, { ...base, 'Content-Range': `bytes */${size}` }); return res.end(); }
+      res.writeHead(206, { ...base, 'Content-Range': `bytes ${a}-${b}/${size}`, 'Content-Length': b - a + 1 });
+      return req.method === 'HEAD' ? res.end() : fs.createReadStream(f, { start: a, end: b }).pipe(res);
+    }
     const gz = /gzip/.test(req.headers['accept-encoding'] || '') && /html|javascript|css|svg/.test(type);
     const key = f + ':' + st.mtimeMs + ':' + gz;
     const h = { 'Content-Type': type, 'Cache-Control': need ? 'no-store' : 'no-cache', ...SEC, ...(gz ? { 'Content-Encoding': 'gzip', Vary: 'Accept-Encoding' } : {}) };
