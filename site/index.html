@@ -24,13 +24,11 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .btn.pri{background:#d63a2a;border-color:#d63a2a;color:#fff}.btn:disabled{opacity:.5;cursor:wait}
 .back{background:#1d1a16;color:#f4efe6;font-size:15px}.back .wrap{display:flex;gap:10px 18px;align-items:center;padding:10px 24px;flex-wrap:wrap}.back a{color:#f4efe6;font-weight:700}.back span{color:#b3a998}
 .dlg{position:fixed;inset:0;z-index:50;background:rgba(15,12,8,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
-.csv{max-width:1240px;margin:-16px auto 0;padding:0 24px 72px;display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:28px 44px;align-items:center}
+.csv{max-width:1240px;margin:-16px auto 0;padding:0 24px 72px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 44px;align-items:center}
 .csv-win{margin:0;border-radius:14px;overflow:hidden;background:#1d1a16;box-shadow:0 24px 50px -18px rgba(29,26,22,.55)}
-.csv-bar{display:flex;align-items:center;gap:7px;padding:10px 14px;background:#1d1a16}
-.csv-bar i{width:11px;height:11px;border-radius:50%;background:#5a524a}.csv-bar i:first-child{background:#d63a2a}
-.csv-bar span{margin-left:10px;flex:1;max-width:320px;background:#332e28;color:#b3a998;border-radius:99px;padding:3px 12px;font:600 12.5px Figtree,sans-serif}
-.csv-play{position:relative;background:#fff}
-.csv-play video{display:block;width:100%;height:auto;aspect-ratio:1280/608}
+.csv-play{position:relative;background:#1d1a16}
+.csv-play video{display:block;width:100%;height:auto;aspect-ratio:854/480}
+.csv-tag{position:absolute;left:12px;top:12px;background:rgba(29,26,22,.7);color:#f4efe6;font:600 12px Figtree,sans-serif;padding:3px 9px;border-radius:99px}
 .csv-btn{position:absolute;right:14px;bottom:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(29,26,22,.82);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center}
 .csv-btn:focus-visible{outline:3px solid #d63a2a;outline-offset:3px}
 @media (max-width:900px){.csv{grid-template-columns:1fr}}
@@ -210,16 +208,16 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 </div>
 <div class="csv">
 <figure class="csv-win">
-<div class="csv-bar" aria-hidden="true"><i></i><i></i><i></i><span>ankick.tonisteiner.com</span></div>
 <div class="csv-play">
-<video id="csvid" muted loop playsinline preload="metadata" poster="img/ankick-30s.jpg" aria-label="30 Sekunden aus Der Ankick: Ein Klick durch News, Kalender, Nachwuchs, Vereinsgelände, Ligen und Aufstellung" width="1280" height="608"><source src="img/ankick-30s.mp4" type="video/mp4"></video>
+<video id="csvid" muted loop playsinline preload="metadata" poster="img/coming-soon.jpg" aria-label="Symbolvideo: Ein Spieler verwaltet abends am Rechner seinen Fußballverein in Der Ankick und spielt danach im Bus auf dem Handy weiter" width="854" height="480"><source src="img/coming-soon.mp4" type="video/mp4"></video>
 <button type="button" id="csbtn" class="csv-btn" aria-pressed="false" aria-label="Video abspielen"><span aria-hidden="true">▶</span></button>
+<span class="csv-tag">Symbolvideo</span>
 </div>
 </figure>
 <div class="csv-txt">
-<p style="margin: 0 0 8px; font-weight: 700; font-size: 15px; color: #d63a2a">Ein Blick ins Spiel</p>
-<h3 class="hd" style="margin: 0; font-size: 40px; line-height: 1">Der Ankick in 30 Sekunden</h3>
-<p style="margin: 12px 0 0; font-size: 17px; color: #4d463c">News, Kalender, Nachwuchs, Vereinsgelände, Ligen und Taktiktafel – so sieht Ihr Verein heute im Browser aus. Genau dieser Spielstand soll bald auch auf Handy und Tablet weiterlaufen.</p>
+<p style="margin: 0 0 8px; font-weight: 700; font-size: 15px; color: #d63a2a">So soll es aussehen</p>
+<h3 class="hd" style="margin: 0; font-size: 40px; line-height: 1">Zuhause anpfeifen, unterwegs weiterspielen</h3>
+<p style="margin: 12px 0 0; font-size: 17px; color: #4d463c">Am Rechner die Aufstellung festlegen, später im Bus am Handy weitermachen – mit demselben Spielstand, ohne etwas zu übertragen.</p>
 </div>
 </div>
 </div>
