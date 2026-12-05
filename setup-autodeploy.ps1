@@ -72,9 +72,16 @@ Set-Clipboard -Value (Get-Content $Key -Raw)
 Write-Host 'In der Zwischenablage: ABO_DEPLOY_KEY (privater Deploy-Schlüssel).' -ForegroundColor Yellow
 Write-Host 'In GitHub: Name = ABO_DEPLOY_KEY, Wert = mit Strg+V einfügen, speichern.'
 Read-Host 'Danach Enter drücken'
-# ssh-keyscan schreibt Hinweise auf stderr – über cmd ausblenden, sonst bricht PowerShell 5 ab
-$kh = ((cmd /c "ssh-keyscan -t ed25519 $Ip 2>nul") | Where-Object { $_ -and -not $_.StartsWith('#') }) -join "`n"
-if (-not $kh) { Write-Host 'Der Fingerabdruck des Servers konnte nicht gelesen werden (ssh-keyscan).' -ForegroundColor Red; Read-Host 'Enter zum Beenden'; exit 1 }
+# Fingerabdruck des Servers: direkt über den bestehenden SSH-Zugang aus dem Server-Schlüssel lesen
+$hk = (ssh -o BatchMode=yes tonisteiner "cat /etc/ssh/ssh_host_ed25519_key.pub" | Out-String).Trim()
+$parts = $hk -split '\s+'
+if ($parts.Count -ge 2 -and $parts[0] -eq 'ssh-ed25519') { $kh = "$Ip $($parts[0]) $($parts[1])" }
+else {
+  # Ersatzweg: ssh-keyscan (schreibt Hinweise auf stderr – über cmd ausgeblendet)
+  $kh = ((cmd /c "ssh-keyscan -t ed25519 $Ip 2>nul") | Where-Object { $_ -and -not $_.StartsWith('#') }) -join "`n"
+}
+if (-not $kh) { Write-Host 'Der Fingerabdruck des Servers konnte nicht gelesen werden.' -ForegroundColor Red; Read-Host 'Enter zum Beenden'; exit 1 }
+Write-Host "Fingerabdruck: $kh"
 Set-Clipboard -Value $kh
 Write-Host 'In der Zwischenablage: ABO_KNOWN_HOSTS (Fingerabdruck des Servers).' -ForegroundColor Yellow
 Write-Host 'In GitHub: Name = ABO_KNOWN_HOSTS, Wert = mit Strg+V einfügen, speichern.'
