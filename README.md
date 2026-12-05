@@ -8,7 +8,9 @@ Geplante Adresse: **https://spiele.tonisteiner.com** (Domain in `setup-autodeplo
 ## Stand
 
 - Entwurf ohne Preise – die Abo-Stufen (Probe, Spieler, Familie & Freunde) zeigen nur Leistungen.
-- „Abo starten“ und „Anmelden“ springen vorerst zum Abo-Abschnitt; Anmeldung und Bezahlung folgen.
+- Spielvorstellungen als eigene Ansichten: `#die-erben`, `#der-ankick`, `#global-1940`.
+- „Anmelden“ öffnet ein Login-Fenster. Es nutzt dieselbe Schnittstelle wie Die Erben und Der Ankick (`/api/login`, `/api/me`, `/api/logout`). Solange `spiele.tonisteiner.com` noch keinen Konto-Dienst hat, weist das Fenster auf die Anmeldung direkt im Spiel hin.
+- „Abo starten“ springt vorerst zum Abo-Abschnitt; die Bezahlung folgt.
 - Platzhalter: `[TITEL]` (nächstes Spiel), `[ZEITRAUM]` (Aufbewahrung der Spielstände), `[FIRMA, ADRESSE]`.
 - Impressum, Datenschutz, AGB und Widerrufsbelehrung fehlen noch – vor dem Livegang nötig.
 

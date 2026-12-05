@@ -23,7 +23,7 @@ scp "$Here\Dockerfile" "$Here\compose.yml" "$Here\deploy\caddy-add.sh" "$Here\de
 Check 'Dockerfile, compose.yml und Skripte kopieren'
 scp "$Here\site\index.html" "${HostAlias}:$Remote/site/"
 Check 'index.html kopieren'
-scp "$Here\site\img\onkel.jpg" "$Here\site\img\karte.jpg" "$Here\site\img\piraten.jpg" "${HostAlias}:$Remote/site/img/"
+scp "$Here\site\img\onkel.jpg" "$Here\site\img\karte.jpg" "$Here\site\img\piraten.jpg" "$Here\site\img\buero.jpg" "${HostAlias}:$Remote/site/img/"
 Check 'Bilder kopieren'
 ssh $HostAlias "sed -i 's/\r$//' $Remote/caddy-add.sh $Remote/server-deploy.sh && chmod 755 $Remote/caddy-add.sh $Remote/server-deploy.sh"
 Check 'Skripte vorbereiten'
