@@ -4,6 +4,7 @@
 # Manueller Weg. Der automatische Deploy per Git-Push wird mit setup-autodeploy.ps1 eingerichtet.
 
 $ErrorActionPreference = 'Stop'
+trap { Write-Host "`nFEHLER: $($_.Exception.Message)" -ForegroundColor Red; Write-Host 'Bitte ein Bildschirmfoto an Claude schicken.'; Read-Host 'Enter zum Beenden'; exit 1 }
 $Domain    = 'spiele.tonisteiner.com'
 $HostAlias = 'tonisteiner'
 $Remote    = '/opt/apps/abo-sale'

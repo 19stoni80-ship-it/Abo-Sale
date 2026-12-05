@@ -13,6 +13,8 @@
 #  5. Die drei Werte für GitHub (ABO_DEPLOY_KEY, ABO_KNOWN_HOSTS, ABO_DEPLOY_HOST) kommen nacheinander in die Zwischenablage.
 
 $ErrorActionPreference = 'Stop'
+# Bei einem Fehler das Fenster nicht einfach schließen, sondern die Meldung zeigen
+trap { Write-Host "`nFEHLER: $($_.Exception.Message)" -ForegroundColor Red; Write-Host 'Bitte ein Bildschirmfoto an Claude schicken.'; Read-Host 'Enter zum Beenden'; exit 1 }
 $Here   = Split-Path -Parent $MyInvocation.MyCommand.Path
 $Domain = 'spiele.tonisteiner.com'
 $App    = '/opt/apps/abo-sale'
@@ -70,7 +72,9 @@ Set-Clipboard -Value (Get-Content $Key -Raw)
 Write-Host 'In der Zwischenablage: ABO_DEPLOY_KEY (privater Deploy-Schlüssel).' -ForegroundColor Yellow
 Write-Host 'In GitHub: Name = ABO_DEPLOY_KEY, Wert = mit Strg+V einfügen, speichern.'
 Read-Host 'Danach Enter drücken'
-$kh = (ssh-keyscan -t ed25519 $Ip 2>$null) -join "`n"
+# ssh-keyscan schreibt Hinweise auf stderr – über cmd ausblenden, sonst bricht PowerShell 5 ab
+$kh = ((cmd /c "ssh-keyscan -t ed25519 $Ip 2>nul") | Where-Object { $_ -and -not $_.StartsWith('#') }) -join "`n"
+if (-not $kh) { Write-Host 'Der Fingerabdruck des Servers konnte nicht gelesen werden (ssh-keyscan).' -ForegroundColor Red; Read-Host 'Enter zum Beenden'; exit 1 }
 Set-Clipboard -Value $kh
 Write-Host 'In der Zwischenablage: ABO_KNOWN_HOSTS (Fingerabdruck des Servers).' -ForegroundColor Yellow
 Write-Host 'In GitHub: Name = ABO_KNOWN_HOSTS, Wert = mit Strg+V einfügen, speichern.'
