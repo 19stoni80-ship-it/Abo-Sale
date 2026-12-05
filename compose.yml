@@ -1,0 +1,12 @@
+services:
+  abo-sale:
+    build: .
+    container_name: abo-sale
+    restart: unless-stopped
+    networks:
+      - web
+    # Keine ports: – der Zugriff läuft ausschließlich über den Caddy-Container (Netzwerk "web").
+
+networks:
+  web:
+    external: true

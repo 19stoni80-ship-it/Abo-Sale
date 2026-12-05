@@ -1,0 +1,10 @@
+# Schlüssel und Geheimnisse gehören nie ins Repository
+*.key
+deploy-key*
+id_*
+.env
+*.pem
+# Windows/Editor
+Thumbs.db
+desktop.ini
+.vscode/

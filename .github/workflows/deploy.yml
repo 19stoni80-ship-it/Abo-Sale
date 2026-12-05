@@ -1,0 +1,57 @@
+name: Deploy auf tonisteiner.com
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "Dockerfile"
+      - "compose.yml"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-abo-sale
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Einrichtung prüfen
+        id: check
+        env:
+          ABO_DEPLOY_KEY: ${{ secrets.ABO_DEPLOY_KEY }}
+          ABO_KNOWN_HOSTS: ${{ secrets.ABO_KNOWN_HOSTS }}
+          ABO_DEPLOY_HOST: ${{ secrets.ABO_DEPLOY_HOST }}
+        run: |
+          if [ -z "$ABO_DEPLOY_KEY" ] || [ -z "$ABO_KNOWN_HOSTS" ] || [ -z "$ABO_DEPLOY_HOST" ]; then
+            echo "::notice::Automatischer Deploy noch nicht eingerichtet (Secrets fehlen) – siehe README."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Code holen
+        if: steps.check.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: SSH-Zugang vorbereiten
+        if: steps.check.outputs.ready == 'true'
+        env:
+          ABO_DEPLOY_KEY: ${{ secrets.ABO_DEPLOY_KEY }}
+          ABO_KNOWN_HOSTS: ${{ secrets.ABO_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$ABO_DEPLOY_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$ABO_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Auf den Server übertragen und neu starten
+        if: steps.check.outputs.ready == 'true'
+        env:
+          ABO_DEPLOY_HOST: ${{ secrets.ABO_DEPLOY_HOST }}
+        run: |
+          tar -czf - site Dockerfile compose.yml \
+            | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes "$ABO_DEPLOY_HOST"
