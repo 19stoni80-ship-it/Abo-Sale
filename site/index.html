@@ -659,7 +659,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closePlan()});
 /* Fehler melden: nur angemeldet; Benutzer und Uhrzeit fest eingetragen; Sicherheitsfrage vom Server */
 const fmtNow=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
 let fTok=null,fTimer=null,fPreview=false;
-const FZIELE={erben:'Die Erben 1980',ankick:'Der Ankick',global:'Global 1940',seite:'Abo-Seite oder Anmeldung'};
+const FZIELE={erben:'Die Erben 1980',ankick:'Der Ankick',global:'Global 1940'};
 async function newQuestion(){
   $('#fq').textContent='…';$('#fa').value='';
   try{const j=await api('/api/meldung/frage');fTok=j.token;$('#fq').textContent=j.frage;return j}

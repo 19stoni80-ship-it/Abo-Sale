@@ -23,8 +23,8 @@ const MAX_BODY = 64 * 1024;
 // Spiele, für die ein Konto freigeschaltet werden kann (Schlüssel = SSO_GAME im jeweiligen Spielserver)
 const GAMES = { erben: 'Die Erben 1980', ankick: 'Der Ankick', global: 'Global 1940' };
 const DEFAULT_GAMES = 'erben,ankick,global';
-// Wofür Fehler gemeldet werden können (Spiele, die online sind, plus die Abo-Seite selbst)
-const REPORT_TARGETS = { ...GAMES, seite: 'Abo-Seite oder Anmeldung' };
+// Wofür Fehler gemeldet werden können: die Spiele, die online sind
+const REPORT_TARGETS = { ...GAMES };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'konten.db'));
@@ -206,7 +206,7 @@ async function api(req, res, url) {
     }
     if (p === '/api/admin/meldungen' && m === 'GET') {
       const rows = db.prepare('SELECT id,username,game,text,created,status FROM meldungen ORDER BY status=\'neu\' DESC, created DESC LIMIT 500').all();
-      return send(res, 200, { meldungen: rows, ziele: REPORT_TARGETS });
+      return send(res, 200, { meldungen: rows, ziele: { ...REPORT_TARGETS, seite: 'Abo-Seite oder Anmeldung' } }); // alter Eintrag bleibt lesbar
     }
     const fm = p.match(/^\/api\/admin\/meldungen\/(\d+)\/(erledigt|offen|delete)$/);
     if (fm && m === 'POST') {
