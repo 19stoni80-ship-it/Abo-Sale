@@ -30,6 +30,9 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .fld input{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid #e2d9c9;background:#fff;color:#1d1a16}
 .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:10px;border:0;background:transparent;font-size:24px;cursor:pointer;color:#6b6358}
 .lmsg{min-height:1.4em;font-size:14px;margin:10px 0 0!important;color:#b8321f!important}.lmsg a{color:#1d1a16;font-weight:700}
+.pww{position:relative;display:block}.pww input{width:100%;padding-right:52px!important}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;border-radius:8px;background:transparent;color:#6b6358;cursor:pointer;display:grid;place-items:center;padding:0}
+.eye:hover{background:#f1ebe0;color:#1d1a16}.eye svg{width:22px;height:22px}.eye .cut{display:none}.eye[aria-pressed=true] .cut{display:inline}.eye[aria-pressed=true]{color:#d63a2a}
 </style>
 </head>
 <body>
@@ -463,8 +466,17 @@ function openPw(){
   if(oldPw)$('#po').value=oldPw;
   setTimeout(()=>(oldPw?$('#pn'):$('#po')).focus(),30);
 }
+/* Passwort sichtbar machen: Augen-Knopf in jedem Passwortfeld */
+document.querySelectorAll('#lform input[type=password]').forEach(inp=>{
+  const w=document.createElement('span');w.className='pww';inp.parentNode.insertBefore(w,inp);w.appendChild(inp);
+  const b=document.createElement('button');b.type='button';b.className='eye';b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Passwort anzeigen');b.title='Passwort anzeigen';
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="cut" d="M4 4l16 16"/></svg>';
+  b.addEventListener('click',()=>{const show=inp.type==='password';inp.type=show?'text':'password';b.setAttribute('aria-pressed',String(show));const t=show?'Passwort verbergen':'Passwort anzeigen';b.setAttribute('aria-label',t);b.title=t;inp.focus()});
+  w.appendChild(b);
+});
+function hidePw(){document.querySelectorAll('#lform .pww input').forEach(i=>i.type='password');document.querySelectorAll('#lform .eye').forEach(b=>{b.setAttribute('aria-pressed','false');b.setAttribute('aria-label','Passwort anzeigen');b.title='Passwort anzeigen'})}
 function closeLogin(){
-  $('#dlg').hidden=true;goAfter=null;oldPw='';$('#lp').value='';$('#po').value='';$('#pn').value='';$('#pn2').value='';
+  hidePw();$('#dlg').hidden=true;goAfter=null;oldPw='';$('#lp').value='';$('#po').value='';$('#pn').value='';$('#pn2').value='';
   if(location.hash==='#anmelden')history.replaceState(null,'',location.pathname+location.search);
 }
 function afterLogin(){
