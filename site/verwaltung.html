@@ -56,6 +56,19 @@ tr.off td{color:#a39a8c}
 .games{display:flex;gap:4px 12px;flex-wrap:wrap}
 .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
 .mu{color:var(--mu)}.sm{font-size:13.5px}
+dialog.cl{border:0;border-radius:16px;padding:0;width:min(680px,94vw);max-height:92vh;background:var(--card,#fffdf8);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog.cl::backdrop{background:rgba(29,26,22,.55)}
+.clbox{padding:24px 26px 22px;position:relative}
+.clbox h2{margin:0 36px 4px 0;font-size:24px}
+.clbox .x{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mu)}
+.clbox ol{margin:10px 0 16px;padding-left:20px;line-height:1.55}
+.clbox pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f6f1e7;border:1px solid var(--ln);border-radius:10px;padding:12px 14px;max-height:230px;overflow:auto;font:13.5px/1.5 ui-monospace,Consolas,monospace;margin:0 0 10px}
+.clrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.clpics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}
+.clpic{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.clpic img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f1ebe0}
+.clpic .clrow{padding:8px;justify-content:center}
+.ok{color:var(--ok);font-weight:700}
 @media (max-width:760px){form.new{grid-template-columns:1fr}h1{font-size:38px}}
 </style>
 </head>
@@ -97,6 +110,15 @@ tr.off td{color:#a39a8c}
     </table></div>
   </div>
 </main>
+<dialog class="cl" id="cldlg" aria-labelledby="clh"><div class="clbox">
+  <button class="x" type="button" id="clx" aria-label="Schließen">×</button>
+  <h2 id="clh">An Claude schicken</h2>
+  <p class="mu" style="margin:0">Die Verwaltung kann nicht selbst in den Claude-Chat schreiben – mit Kopieren und Einfügen geht es aber schnell:</p>
+  <ol><li><b>Text kopieren</b> und im Claude-Chat mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen.</li><li>Jedes Bild mit <b>Bild kopieren</b> holen und ebenfalls einfügen (oder herunterladen und in den Chat ziehen).</li><li>Absenden.</li></ol>
+  <pre id="cltext"></pre>
+  <div class="clrow"><button class="btn pri" type="button" id="clcopy">Text kopieren</button><span id="clmsg" aria-live="polite"></span></div>
+  <div class="clpics" id="clpics"></div>
+</div></dialog>
 <script>
 (function(){
   const $=s=>document.querySelector(s);
@@ -139,13 +161,39 @@ tr.off td{color:#a39a8c}
     catch(x){err.textContent=x.message}
     $('#nbtn').disabled=false});
   // ---------- Fehlermeldungen ----------
-  let fconfirm='';
-  async function loadF(){const j=await api('/api/admin/meldungen');const Z=j.ziele||{};const rows=j.meldungen||[];
+  let fconfirm='',fRows={},fZiele={};
+  const REPOS={erben:'die-erben',ankick:'der-ankick',global:'global-1940-strategiespiel'};
+  const pics=r=>{try{return JSON.parse(r.bilder||'[]')}catch(_){return []}};
+  async function loadF(){const j=await api('/api/admin/meldungen');const Z=j.ziele||{};const rows=j.meldungen||[];fZiele=Z;fRows={};rows.forEach(r=>fRows[r.id]=r);
     const neu=rows.filter(r=>r.status==='neu').length;$('#fcnt').textContent=`(${neu} neu, ${rows.length} gesamt)`;
-    $('#flist').innerHTML=rows.length?rows.map(r=>`<tr class="${r.status==='erledigt'?'off':''}"><td class="sm">${dt(r.created)}</td><td>${esc(r.username)}</td><td>${esc(Z[r.game]||r.game)}</td><td class="txt">${esc(r.text)}${(()=>{let b=[];try{b=JSON.parse(r.bilder||'[]')}catch(_){}return b.length?`<div class="thumbs">${b.map(n=>`<a href="/api/admin/meldungen/bild/${encodeURIComponent(n)}" target="_blank" rel="noopener"><img src="/api/admin/meldungen/bild/${encodeURIComponent(n)}" alt="Bild zur Meldung" loading="lazy"></a>`).join('')}</div>`:''})()}</td><td>${r.status==='neu'?'<span class="tag y">neu</span>':'<span class="tag g">erledigt</span>'}</td><td><div class="acts"><button class="btn sm" data-f="${r.status==='neu'?'erledigt':'offen'}" data-id="${r.id}">${r.status==='neu'?'Erledigt':'Wieder öffnen'}</button><button class="btn sm warn" data-f="delete" data-id="${r.id}">${fconfirm==='delete:'+r.id?'Endgültig löschen?':'Löschen'}</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="mu">Noch keine Meldungen.</td></tr>'}
+    $('#flist').innerHTML=rows.length?rows.map(r=>`<tr class="${r.status==='erledigt'?'off':''}"><td class="sm">${dt(r.created)}</td><td>${esc(r.username)}</td><td>${esc(Z[r.game]||r.game)}</td><td class="txt">${esc(r.text)}${(()=>{let b=[];try{b=JSON.parse(r.bilder||'[]')}catch(_){}return b.length?`<div class="thumbs">${b.map(n=>`<a href="/api/admin/meldungen/bild/${encodeURIComponent(n)}" target="_blank" rel="noopener"><img src="/api/admin/meldungen/bild/${encodeURIComponent(n)}" alt="Bild zur Meldung" loading="lazy"></a>`).join('')}</div>`:''})()}</td><td>${r.status==='neu'?'<span class="tag y">neu</span>':'<span class="tag g">erledigt</span>'}</td><td><div class="acts"><button class="btn sm" data-f="claude" data-id="${r.id}">An Claude</button><button class="btn sm" data-f="${r.status==='neu'?'erledigt':'offen'}" data-id="${r.id}">${r.status==='neu'?'Erledigt':'Wieder öffnen'}</button><button class="btn sm warn" data-f="delete" data-id="${r.id}">${fconfirm==='delete:'+r.id?'Endgültig löschen?':'Löschen'}</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="mu">Noch keine Meldungen.</td></tr>'}
   $('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-f]');if(!b)return;const a=b.dataset.f,id=b.dataset.id;
+    if(a==='claude')return openClaude(fRows[id]);
     if(a==='delete'&&fconfirm!=='delete:'+id){fconfirm='delete:'+id;return loadF()}fconfirm='';
     try{await api(`/api/admin/meldungen/${id}/${a}`,{method:'POST',body:{}})}catch(x){alertErr(x)}loadF()});
+
+  function claudeText(r){const n=pics(r).length;
+    return `Fehlermeldung Nr. ${r.id} von spiele.tonisteiner.com\n`+
+      `Spiel: ${fZiele[r.game]||r.game}${REPOS[r.game]?` (Repository ${REPOS[r.game]})`:''}\n`+
+      `Gemeldet von: ${r.username}\nEingang: ${dt(r.created)}\nStatus: ${r.status}\n`+
+      `Bilder: ${n?n+' (hänge ich an)':'keine'}\n\nWas ist geschehen?\n${r.text}\n\n`+
+      `Bitte sieh dir den Fehler an, finde die Ursache und schlag eine Lösung vor.`}
+  function flash(el,t){el.textContent=t;el.className='ok';clearTimeout(el._t);el._t=setTimeout(()=>{el.textContent='';el.className=''},2500)}
+  async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(_){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove()}}
+  async function toPng(url){const blob=await (await fetch(url,{credentials:'same-origin'})).blob();if(blob.type==='image/png')return blob;
+    const bmp=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);
+    return await new Promise(ok=>c.toBlob(ok,'image/png'))}
+  function openClaude(r){if(!r)return;const t=claudeText(r);$('#cltext').textContent=t;$('#clmsg').textContent='';
+    $('#clh').textContent=`Meldung Nr. ${r.id} an Claude schicken`;
+    $('#clcopy').onclick=async()=>{await copyText(t);flash($('#clmsg'),'Text kopiert – jetzt im Chat einfügen.')};
+    $('#clpics').innerHTML=pics(r).map((n,i)=>{const u='/api/admin/meldungen/bild/'+encodeURIComponent(n);
+      return `<div class="clpic"><img src="${u}" alt="Bild ${i+1}"><div class="clrow"><button class="btn sm" type="button" data-img="${u}">Bild ${i+1} kopieren</button><a class="btn sm" href="${u}" download="meldung-${esc(n)}">Herunterladen</a></div></div>`}).join('');
+    $('#cldlg').showModal()}
+  $('#clpics').addEventListener('click',async e=>{const b=e.target.closest('button[data-img]');if(!b)return;const old=b.textContent;
+    try{if(!window.ClipboardItem)throw 0;await navigator.clipboard.write([new ClipboardItem({'image/png':toPng(b.dataset.img)})]);b.textContent='Kopiert ✓'}
+    catch(_){b.textContent='Geht hier nicht – bitte herunterladen'}setTimeout(()=>b.textContent=old,2500)});
+  $('#clx').addEventListener('click',()=>$('#cldlg').close());
+  $('#cldlg').addEventListener('click',e=>{if(e.target.id==='cldlg')$('#cldlg').close()});
   function alertErr(x){$('#nerr').textContent=x.message}
   $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
   newGames();
