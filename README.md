@@ -22,6 +22,7 @@ Geplante Adresse: **https://spiele.tonisteiner.com** (Domain in `setup-autodeplo
 | `.github/workflows/deploy.yml` | Automatischer Deploy bei jedem Push auf `main` (erst nach der Einrichtung aktiv) |
 | `deploy/server-deploy.sh` | Empfangsskript am Server (`/opt/apps/abo-sale/`) |
 | `deploy/caddy-add.sh` | Trägt die Domain einmalig in `/opt/caddy/conf/Caddyfile` ein |
+| `deploy.ps1` | Manueller Deploy vom eigenen Rechner (wie bei Die Erben) |
 | `setup-autodeploy.ps1` | Einmalige Einrichtung von Deploy-Schlüssel, Server und Caddy (Windows) |
 
 ## Einmalige Einrichtung
