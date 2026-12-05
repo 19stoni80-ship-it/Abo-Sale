@@ -7,7 +7,7 @@ Gebaut und ausgeliefert wie die Spiele: Node-Server ohne Abhängigkeiten, SQLite
 ## Gemeinsame Anmeldung – so funktioniert sie
 
 1. Anmeldung auf `spiele.tonisteiner.com` setzt das Cookie `tsid` für die ganze Domain `tonisteiner.com`.
-2. Kommt man damit zu `erben.` oder `ankick.tonisteiner.com`, fragt der Spielserver intern `http://abo-sale/api/me` (Docker-Netz `web`).
+2. Kommt man damit zu `erben.`, `ankick.` oder `global-1940.tonisteiner.com`, fragt der Spielserver intern `http://abo-sale/api/me` (Docker-Netz `web`).
 3. Ist das Konto aktiv, hat ein eigenes Passwort und ist für das Spiel freigeschaltet, nimmt das Spiel den **gleichnamigen** Zugang (oder legt ihn an) und setzt seine eigene Sitzung. Spielstände bleiben beim Spiel.
 4. Abmelden – zentral oder im Spiel – beendet die Anmeldung überall. Sperren oder Freigabe entziehen wirkt spätestens nach 10 Minuten.
 5. Die bisherigen Anmeldungen direkt im Spiel funktionieren weiter.

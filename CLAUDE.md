@@ -1,7 +1,7 @@
 # Hinweise für Claude
 
 - Landingpage `site/index.html`, Verwaltung `site/verwaltung.html`, Bilder `site/img/`.
-- Konto-Dienst `site/_server/server.js` (Node, SQLite in Volume `abo-data`): zentrale Anmeldung für alle Spiele, Cookie `tsid` für `tonisteiner.com`. Die Spiele (`die-erben`, `der-ankick`) fragen intern `http://abo-sale/api/me` ab (Gegenstück: `site/_server/sso.js` in deren Repositories). Volume `abo-data` nie löschen ohne Rückfrage.
+- Konto-Dienst `site/_server/server.js` (Node, SQLite in Volume `abo-data`): zentrale Anmeldung für alle Spiele, Cookie `tsid` für `tonisteiner.com`. Die Spiele (`die-erben`, `der-ankick`, `global-1940`) fragen intern `http://abo-sale/api/me` ab (Gegenstück: `site/_server/sso.js` in deren Repositories). Volume `abo-data` nie löschen ohne Rückfrage.
 - Live unter https://spiele.tonisteiner.com (Server `/opt/apps/abo-sale`, Container `abo-sale` im Docker-Netz `web` hinter Caddy). Manuell: `deploy.ps1`; automatisch nach `setup-autodeploy.ps1` bei jedem Push auf `main`.
 - **Regel:** Vor einem Push immer zuerst Thomas fragen.
 - Keine Schlüssel, Passwörter, Server-Adressen oder `.env`-Dateien ins Repository (es ist öffentlich).
