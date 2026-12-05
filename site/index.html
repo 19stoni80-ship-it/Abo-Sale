@@ -408,7 +408,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <script>{
 const $=s=>document.querySelector(s);
 const VIEWS=['die-erben','der-ankick','global-1940'];
-const GAMES={erben:'https://erben.tonisteiner.com/',ankick:'https://ankick.tonisteiner.com/',global:null};
+const GAMES={erben:'https://erben.tonisteiner.com/',ankick:'https://ankick.tonisteiner.com/',global:'https://global-1940.tonisteiner.com/'};
 const TTL={start:'Tonisteiner Spiele – Abo','die-erben':'Die Erben 1980 – Tonisteiner Spiele','der-ankick':'Der Ankick – Tonisteiner Spiele','global-1940':'Global 1940 – Tonisteiner Spiele'};
 let ME=null,goAfter=null;
 
@@ -461,7 +461,7 @@ $('#lform').addEventListener('submit',async e=>{
     $('#lp').value='';setMe(j.user);const g=goAfter;closeLogin();if(g)location.href=g;
   }catch(err){
     if(err.offline||err instanceof TypeError)
-      m.innerHTML='Die gemeinsame Anmeldung für das Abo wird gerade eingerichtet. Bis dahin melden Sie sich direkt im Spiel an: <a href="https://erben.tonisteiner.com/">Die Erben 1980</a> · <a href="https://ankick.tonisteiner.com/">Der Ankick</a>';
+      m.innerHTML='Die gemeinsame Anmeldung für das Abo wird gerade eingerichtet. Bis dahin melden Sie sich direkt im Spiel an: <a href="https://erben.tonisteiner.com/">Die Erben 1980</a> · <a href="https://ankick.tonisteiner.com/">Der Ankick</a> · <a href="https://global-1940.tonisteiner.com/">Global 1940</a>';
     else m.textContent=err.message;
   }
   $('#lgo').disabled=false;
