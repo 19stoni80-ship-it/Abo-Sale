@@ -91,7 +91,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
       <label>Anzeigename <span class="mu sm">(z. B. Vorname)</span><input type="text" id="nd" maxlength="40"></label>
       <button class="btn pri" type="submit" id="nbtn">Zugang anlegen</button>
       <div class="gsel" id="ngames"><span>Spiele:</span></div>
-      <div class="gsel"><label class="chk"><input type="checkbox" id="na"> Admin (darf Zugänge verwalten)</label></div>
+      <div class="gsel"><label class="chk"><input type="checkbox" id="nfam"> Familien-Abo <span class="mu sm">(dieser Zugang ist Familien-Admin und verwaltet bis zu 3 weitere Konten)</span></label><label class="chk"><input type="checkbox" id="na"> Admin (darf Zugänge verwalten)</label></div>
     </form>
     <p class="err" id="nerr" role="alert"></p>
     <div class="pwbox" id="pwbox" role="status"></div>
@@ -166,16 +166,17 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
       const k=x=>x+':'+u.id;const lbl=(x,t,c)=>confirmKey===k(x)?c:t;
       const gs=Object.entries(GAMES).map(([g,n])=>`<label class="chk sm"><input type="checkbox" data-games="${u.id}" value="${esc(g)}" ${u.games.includes(g)?'checked':''}> ${esc(n)}</label>`).join('');
       const nMem=users.filter(x=>x.manager===u.id).length;
-      const mgrOpts='<option value="">kein Familien-Abo</option>'+users.filter(x=>x.id!==u.id&&!x.manager).map(x=>`<option value="${x.id}" ${u.manager===x.id?'selected':''}>Mitglied bei ${esc(x.display)}</option>`).join('');
+      const mgrOpts='<option value="">kein Familien-Abo</option>'+users.filter(x=>x.id!==u.id&&x.familyAdmin).map(x=>`<option value="${x.id}" ${u.manager===x.id?'selected':''}>Mitglied bei ${esc(x.display)}</option>`).join('');
       const fam=`<div class="jug"><input type="number" inputmode="numeric" min="1900" max="2100" placeholder="Jahrgang" aria-label="Jahrgang von ${esc(u.display)}" data-jg="${u.id}" value="${u.jahrgang||''}">
-        ${nMem?`<span class="tag g">verwaltet ${nMem} Mitglied${nMem>1?'er':''}</span>`:`<select data-mgr="${u.id}" aria-label="Familie von ${esc(u.display)}">${mgrOpts}</select>`}
+        ${u.familyAdmin?`<span class="tag g" style="justify-self:start">${nMem} von 3 Mitgliedern</span>`:`<select data-mgr="${u.id}" aria-label="Familie von ${esc(u.display)}">${mgrOpts}</select>`}
+        ${u.manager?'':`<label class="chk sm"><input type="checkbox" data-fa="${u.id}" ${u.familyAdmin?'checked':''}> Familien-Admin</label>`}
         ${u.limitMin?`<span class="mu sm">Limit ${u.limitMin} Min./Tag</span>`:''}${u.mpAus?'<span class="mu sm">Mehrspieler aus</span>':''}</div>`;
       return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td>${fam}</td><td class="sm">${dt(u.lastLogin)}</td>
       <td><div class="acts"><button class="btn sm" data-act="reset" data-id="${u.id}">${lbl('reset','Passwort zurücksetzen','Wirklich zurücksetzen?')}</button>${self?'':`<button class="btn sm" data-act="toggle" data-id="${u.id}">${u.disabled?'Entsperren':lbl('toggle','Sperren','Wirklich sperren?')}</button><button class="btn sm" data-act="admin" data-id="${u.id}">${u.admin?lbl('admin','Admin entziehen','Wirklich entziehen?'):lbl('admin','Zum Admin machen','Wirklich Admin?')}</button><button class="btn sm warn" data-act="delete" data-id="${u.id}">${lbl('delete','Löschen','Endgültig löschen?')}</button>`}</div></td></tr>`}).join('');
   }
   async function load(){const j=await api('/api/admin/users');if(j.games)GAMES=j.games;users=j.users;render()}
-  $('#ulist').addEventListener('change',async e=>{const j=e.target.closest('[data-jg],[data-mgr]');if(j){$('#nerr').textContent='';
-      const id=j.dataset.jg||j.dataset.mgr,body=j.dataset.jg?{jahrgang:j.value===''?null:+j.value}:{manager:j.value===''?null:+j.value};
+  $('#ulist').addEventListener('change',async e=>{const j=e.target.closest('[data-jg],[data-mgr],[data-fa]');if(j){$('#nerr').textContent='';
+      const id=j.dataset.jg||j.dataset.mgr||j.dataset.fa,body=j.dataset.fa?{familyAdmin:j.checked}:j.dataset.jg?{jahrgang:j.value===''?null:+j.value}:{manager:j.value===''?null:+j.value};
       try{await api(`/api/admin/users/${id}/jugend`,{method:'POST',body})}catch(x){$('#nerr').textContent=x.message;$('#nerr').scrollIntoView({block:'center'})}return load()}
     const c=e.target.closest('input[data-games]');if(!c)return;const id=c.dataset.games;
     const games=[...document.querySelectorAll(`input[data-games="${id}"]:checked`)].map(x=>x.value);
@@ -190,7 +191,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
     const games=[...document.querySelectorAll('input[name=ng]:checked')].map(x=>x.value);
     if(!/^[a-z0-9._-]{3,24}$/.test(username)){err.textContent='Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.';return}
     $('#nbtn').disabled=true;
-    try{const j=await api('/api/admin/users',{method:'POST',body:{username,display,games,admin:$('#na').checked}});pwShow('Zugang angelegt für '+(j.display||j.username),j.username,j.password);$('#nu').value='';$('#nd').value='';$('#na').checked=false;newGames();load()}
+    try{const j=await api('/api/admin/users',{method:'POST',body:{username,display,games,admin:$('#na').checked,familie:$('#nfam').checked}});pwShow((j.familie?'Familien-Zugang angelegt für ':'Zugang angelegt für ')+(j.display||j.username),j.username,j.password);$('#nu').value='';$('#nd').value='';$('#na').checked=false;$('#nfam').checked=false;newGames();load()}
     catch(x){err.textContent=x.message}
     $('#nbtn').disabled=false});
   // ---------- Fehlermeldungen ----------

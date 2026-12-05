@@ -51,7 +51,7 @@ CREATE TABLE IF NOT EXISTS sessions(
 for (const c of ["meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'", 'meldungen ADD COLUMN updated INTEGER',
   'meldungen ADD COLUMN user_seen INTEGER NOT NULL DEFAULT 1', 'users ADD COLUMN news_seen INTEGER NOT NULL DEFAULT 0',
   'users ADD COLUMN delete_requested INTEGER', 'users ADD COLUMN birth_year INTEGER', 'users ADD COLUMN manager_id INTEGER',
-  'users ADD COLUMN limit_min INTEGER', 'users ADD COLUMN mp_off INTEGER NOT NULL DEFAULT 0']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
+  'users ADD COLUMN limit_min INTEGER', 'users ADD COLUMN mp_off INTEGER NOT NULL DEFAULT 0', 'users ADD COLUMN family_admin INTEGER NOT NULL DEFAULT 0']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
 db.exec(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS playday(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL, tag TEXT NOT NULL,
   sek INTEGER NOT NULL DEFAULT 0, zuletzt INTEGER NOT NULL, PRIMARY KEY(user_id, game, tag));`);
@@ -125,6 +125,7 @@ function currentUser(req) {
 const gameList = s => String(s || '').split(',').map(x => x.trim()).filter(x => GAMES[x]);
 
 // ---------- Jugendschutz: Mindestalter je Spiel, Jahrgang, Tageslimit, Mehrspieler ----------
+db.exec('UPDATE users SET family_admin=1 WHERE family_admin=0 AND id IN (SELECT manager_id FROM users WHERE manager_id IS NOT NULL)');
 const DEFAULT_MIN_AGE = { erben: 8, ankick: 8, global: 14 };
 const MAX_FAMILY_MEMBERS = 3; // plus Verwalter = 4 Konten
 function minAges() {
@@ -225,7 +226,7 @@ async function api(req, res, url) {
     const mgr = u.manager_id ? db.prepare('SELECT display FROM users WHERE id=?').get(u.manager_id) : null;
     const nMem = db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(u.id).c;
     return send(res, 200, { user: { ...pubPlus(u), created: u.created, lastLogin: u.last_login, deleteRequested: u.delete_requested || null, sitzungen,
-      granted: gameList(u.games), verwalter: mgr ? mgr.display : null, familie: nMem }, alterGrenzen: minAges(),
+      granted: gameList(u.games), verwalter: mgr ? mgr.display : null, familie: nMem, familienAdmin: !!u.family_admin }, alterGrenzen: minAges(),
       games: GAMES, gameUrls: GAME_URLS, ziele: REPORT_TARGETS, meldungen: meld, news });
   }
 
@@ -244,6 +245,7 @@ async function api(req, res, url) {
     return o;
   };
   if (p === '/api/konto/familie' && m === 'GET') {
+    if (!u.family_admin) return send(res, 403, { error: 'Kein Familien-Abo.' });
     const mem = db.prepare('SELECT * FROM users WHERE manager_id=? ORDER BY display').all(u.id);
     return send(res, 200, { mitglieder: mem.map(famRow), max: MAX_FAMILY_MEMBERS, alter: minAges(), games: GAMES });
   }
@@ -354,7 +356,7 @@ async function api(req, res, url) {
     if (!u.is_admin) return send(res, 403, { error: 'Nur für den Administrator.' });
     if (p === '/api/admin/users' && m === 'GET') {
       const users = db.prepare(`SELECT id,username,display,is_admin admin,disabled,must_change mustChange,games,created,last_login lastLogin,delete_requested deleteRequested,
-        birth_year jahrgang, manager_id manager, limit_min limitMin, mp_off mpAus
+        birth_year jahrgang, manager_id manager, limit_min limitMin, mp_off mpAus, family_admin familyAdmin
         FROM users ORDER BY is_admin DESC, username`).all().map(x => ({ ...x, games: gameList(x.games) }));
       return send(res, 200, { users, games: GAMES, alter: minAges() });
     }
@@ -366,8 +368,8 @@ async function api(req, res, url) {
       if (!validUser(username)) return send(res, 400, { error: 'Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.' });
       if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return send(res, 409, { error: 'Diesen Benutzernamen gibt es schon.' });
       const pw = genPassword();
-      db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created) VALUES(?,?,?,?,1,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now());
-      return send(res, 200, { username, display, password: pw });
+      db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created,family_admin) VALUES(?,?,?,?,1,?,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now(), b.familie ? 1 : 0);
+      return send(res, 200, { username, display, password: pw, familie: !!b.familie });
     }
     if (p === '/api/admin/alter' && m === 'GET') return send(res, 200, { alter: minAges(), games: GAMES });
     if (p === '/api/admin/alter' && m === 'POST') {
@@ -390,11 +392,22 @@ async function api(req, res, url) {
         if (mid !== null) {
           const mg = db.prepare('SELECT * FROM users WHERE id=?').get(mid);
           if (!mg || mid === x.id) return send(res, 400, { error: 'Ungültiger Verwalter.' });
+          if (!mg.family_admin) return send(res, 400, { error: `${mg.display} hat kein Familien-Abo.` });
+          if (x.family_admin) return send(res, 400, { error: `${x.display} ist selbst Familien-Admin.` });
           if (mg.manager_id) return send(res, 400, { error: `${mg.display} ist selbst Mitglied einer Familie und kann keine verwalten.` });
           if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(x.id).c) return send(res, 400, { error: `${x.display} verwaltet selbst eine Familie.` });
           if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=? AND id<>?').get(mid, x.id).c >= MAX_FAMILY_MEMBERS) return send(res, 400, { error: `Die Familie von ${mg.display} ist schon voll (höchstens ${MAX_FAMILY_MEMBERS + 1} Konten).` });
         }
         db.prepare('UPDATE users SET manager_id=? WHERE id=?').run(mid, x.id);
+      }
+      if ('familyAdmin' in b) {
+        if (b.familyAdmin) {
+          if (x.manager_id) return send(res, 400, { error: `${x.display} ist Mitglied einer Familie und kann keine verwalten.` });
+          db.prepare('UPDATE users SET family_admin=1 WHERE id=?').run(x.id);
+        } else {
+          if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(x.id).c) return send(res, 400, { error: `${x.display} hat noch Familienmitglieder. Bitte diese zuerst aus der Familie nehmen.` });
+          db.prepare('UPDATE users SET family_admin=0 WHERE id=?').run(x.id);
+        }
       }
       return send(res, 200, { ok: true });
     }

@@ -278,7 +278,7 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
   let FAM=null;
   async function loadFam(){try{FAM=await api('/api/konto/familie');renderFam()}catch(x){$('#fam').innerHTML=`<p class="msg bad">${esc(x.message)}</p>`}}
   function renderFam(){const Y=new Date().getFullYear(),M=FAM.mitglieder;
-    if(!M.length){$('#fam').innerHTML='<div class="empty">Noch keine Mitglieder.</div>';return}
+    if(!M.length){$('#fam').innerHTML='<div class="empty">Noch keine Mitglieder. Sie können bis zu 3 weitere Personen in Ihr Familien-Abo aufnehmen – derzeit richtet das der Betreiber für Sie ein.</div>';return}
     $('#fam').innerHTML=M.map(x=>{
       const games=x.games.map(g=>{const l=x.gesperrt[g];return `<span class="tag ${l?(l.grund==='limit'?'y':'a'):'g'}" title="${l?esc(lockTxt(l).replace(/<[^>]+>/g,' ')):''}">${esc(FAM.games[g])}${l?(l.grund==='alter'?` · ab ${l.ab}`:l.grund==='limit'?' · heute aus':' · Jahrgang fehlt'):''}</span>`}).join('');
       const years=`<option value="">– bitte wählen –</option>`+Array.from({length:101},(_,i)=>Y-i).map(y=>`<option ${y===x.jahrgang?'selected':''}>${y}</option>`).join('');
@@ -324,7 +324,7 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
     else if(u.jahrgang)$('#pyear').textContent=u.jahrgang;
     else $('#pyear').innerHTML=`<span class="row"><select id="py" aria-label="Jahrgang">${Array.from({length:93},(_,i)=>Y-18-i).map(y=>`<option>${y}</option>`).join('')}</select><button class="btn" type="button" id="pysave">Speichern</button></span><span class="sm">Konten ohne Familien-Abo sind für Volljährige.</span>`;
     $('#agesTxt').textContent=Object.entries(K.alterGrenzen).map(([g,a])=>`${K.games[g]} ab ${a}`).join(', ');
-    $('#familie').hidden=$('#famjump').hidden=!u.familie;if(u.familie)loadFam();
+    $('#familie').hidden=$('#famjump').hidden=!u.familienAdmin;if(u.familienAdmin)loadFam();
     renderNotes();renderGames();renderMeld();
   }
 
