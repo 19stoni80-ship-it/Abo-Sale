@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verwaltung – Tonisteiner Spiele</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#d63a2a;--ink:#1d1a16;--mu:#6b6358;--ln:#e2d9c9;--bg:#f4efe6;--card:#fffdf8;--ok:#2f7a4f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}
+h1,h2{font-family:'Big Shoulders Display',sans-serif;font-weight:900;margin:0;line-height:1.05}
+.top{background:var(--ink);color:#f4efe6}
+.top .wrap{display:flex;align-items:center;gap:12px 18px;padding:14px 0;flex-wrap:wrap}
+.brand{font:900 24px/1 'Big Shoulders Display',sans-serif;color:#f4efe6;text-decoration:none}.brand b{color:var(--acc)}
+.top nav{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top .me{color:#b3a998;font-size:14.5px}
+.wrap{width:min(1180px,100% - 40px);margin:0 auto}
+main{padding:34px 0 60px}
+h1{font-size:48px;margin:0 0 6px}
+.lead{color:var(--mu);margin:0 0 26px;max-width:70ch}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 16px;min-height:42px;font:700 15px/1.2 Figtree,sans-serif;text-decoration:none;cursor:pointer;border:1.5px solid var(--ln);background:#fff;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.dark{background:transparent;color:#f4efe6;border-color:rgba(244,239,230,.4)}
+.btn.sm{padding:6px 11px;min-height:36px;font-size:14px}
+.btn.warn{color:var(--acc)}
+.btn[disabled]{opacity:.5;cursor:default}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:24px;margin-bottom:22px}
+.card h2{font-size:30px;margin:0 0 14px}
+form.new{display:grid;grid-template-columns:1fr 1fr auto;gap:12px 16px;align-items:end}
+label{font-weight:600;font-size:14.5px}
+label input[type=text]{display:block;width:100%;margin-top:5px;font:500 16px Figtree,sans-serif;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;background:#fff}
+.gsel{grid-column:1/-1;display:flex;gap:8px 18px;flex-wrap:wrap;align-items:center}
+.gsel>span{font-weight:600;font-size:14.5px}
+label.chk{display:inline-flex;gap:8px;align-items:center;font-weight:500;min-height:36px;cursor:pointer}
+label.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.err{color:var(--acc);font-weight:600;min-height:1.4em;margin:10px 0 0}
+.pwbox{display:none;margin-top:16px;background:#eef8f0;border:1.5px solid #9fd3ab;border-radius:12px;padding:16px 18px}
+.pwbox.on{display:block}
+.pwbox code{font:700 22px/1.3 ui-monospace,Consolas,monospace;letter-spacing:.04em;background:#fff;border:1px solid #cfe6d4;border-radius:8px;padding:6px 12px;display:inline-block;margin:6px 10px 6px 0;user-select:all}
+.pwbox p{margin:0}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mu);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #eee6d6;vertical-align:middle}
+tr.off td{color:#a39a8c}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eee6d6;color:var(--mu);white-space:nowrap}
+.tag.a{background:#fbe1dc;color:#a52a1a}.tag.g{background:#e3f3e6;color:var(--ok)}.tag.y{background:#fff2d6;color:#8a5a00}
+.games{display:flex;gap:4px 12px;flex-wrap:wrap}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.mu{color:var(--mu)}.sm{font-size:13.5px}
+@media (max-width:760px){form.new{grid-template-columns:1fr}h1{font-size:38px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">Tonisteiner <b>Spiele</b></a>
+  <nav><span class="me" id="me"></span><a class="btn dark" href="/">Zur Startseite</a><button class="btn dark" id="lout" type="button">Abmelden</button></nav>
+</div></header>
+<main class="wrap">
+  <h1>Verwaltung · Zugänge</h1>
+  <p class="lead">Ein Zugang gilt für alle freigeschalteten Spiele: Wer sich hier anmeldet, ist auch in Die Erben 1980 und Der Ankick angemeldet. Das Erst-Passwort wird nur einmal angezeigt – beim ersten Anmelden legt die Person ein eigenes fest.</p>
+
+  <div class="card">
+    <h2>Neuer Zugang</h2>
+    <form class="new" id="nform" novalidate>
+      <label>Benutzername <span class="mu sm">(3–24 Zeichen: a–z, 0–9, . _ -)</span><input type="text" id="nu" autocapitalize="none" spellcheck="false" maxlength="24" required></label>
+      <label>Anzeigename <span class="mu sm">(z. B. Vorname)</span><input type="text" id="nd" maxlength="40"></label>
+      <button class="btn pri" type="submit" id="nbtn">Zugang anlegen</button>
+      <div class="gsel" id="ngames"><span>Spiele:</span></div>
+      <div class="gsel"><label class="chk"><input type="checkbox" id="na"> Admin (darf Zugänge verwalten)</label></div>
+    </form>
+    <p class="err" id="nerr" role="alert"></p>
+    <div class="pwbox" id="pwbox" role="status"></div>
+  </div>
+
+  <div class="card">
+    <h2>Alle Zugänge <span class="mu sm" id="cnt" style="font-family:Figtree;font-weight:600"></span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Benutzer</th><th>Status</th><th>Spiele</th><th>Zuletzt angemeldet</th><th></th></tr></thead>
+      <tbody id="ulist"><tr><td colspan="6" class="mu">Wird geladen …</td></tr></tbody>
+    </table></div>
+  </div>
+</main>
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const dt=t=>t?new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
+  let meId=null,confirmKey='',GAMES={erben:'Die Erben 1980',ankick:'Der Ankick',global:'Global 1940'},users=[];
+  async function api(path,opt){opt=opt||{};
+    const r=await fetch(path,{method:opt.method||'GET',credentials:'same-origin',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
+    let j={};try{j=await r.json()}catch(_){}
+    if(r.status===401){location.href='/#anmelden';throw new Error('abgemeldet')}
+    if(!r.ok)throw new Error(j.error||'Der Server ist gerade nicht erreichbar.');return j}
+  function newGames(){$('#ngames').innerHTML='<span>Spiele:</span>'+Object.entries(GAMES).map(([k,n])=>`<label class="chk"><input type="checkbox" name="ng" value="${esc(k)}" checked> ${esc(n)}</label>`).join('')}
+  function pwShow(title,user,pw){const b=$('#pwbox');b.innerHTML=`<p><b>${esc(title)}</b></p><p>Benutzername: <code>${esc(user)}</code><br>Erst-Passwort: <code>${esc(pw)}</code><button class="btn sm" type="button" id="pwcopy">Kopieren</button></p><p class="mu sm">Wird nur jetzt angezeigt. Anmelden unter ${esc(location.origin)} – beim ersten Login legt die Person ein eigenes Passwort fest.</p>`;b.classList.add('on');
+    $('#pwcopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(`Tonisteiner Spiele – ${location.origin}\nBenutzername: ${user}\nErst-Passwort: ${pw}`);$('#pwcopy').textContent='Kopiert ✓'}catch(_){$('#pwcopy').textContent='Bitte markieren und kopieren'}});
+    b.scrollIntoView({behavior:'smooth',block:'center'})}
+  function render(){
+    $('#cnt').textContent='('+users.length+')';
+    $('#ulist').innerHTML=users.map(u=>{const self=u.id===meId;
+      const st=[u.admin?'<span class="tag a">Admin</span>':'',u.disabled?'<span class="tag">gesperrt</span>':'<span class="tag g">aktiv</span>',u.mustChange?'<span class="tag y">Erst-Passwort</span>':''].join(' ');
+      const k=x=>x+':'+u.id;const lbl=(x,t,c)=>confirmKey===k(x)?c:t;
+      const gs=Object.entries(GAMES).map(([g,n])=>`<label class="chk sm"><input type="checkbox" data-games="${u.id}" value="${esc(g)}" ${u.games.includes(g)?'checked':''}> ${esc(n)}</label>`).join('');
+      return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td class="sm">${dt(u.lastLogin)}</td>
+      <td><div class="acts"><button class="btn sm" data-act="reset" data-id="${u.id}">${lbl('reset','Passwort zurücksetzen','Wirklich zurücksetzen?')}</button>${self?'':`<button class="btn sm" data-act="toggle" data-id="${u.id}">${u.disabled?'Entsperren':lbl('toggle','Sperren','Wirklich sperren?')}</button><button class="btn sm" data-act="admin" data-id="${u.id}">${u.admin?lbl('admin','Admin entziehen','Wirklich entziehen?'):lbl('admin','Zum Admin machen','Wirklich Admin?')}</button><button class="btn sm warn" data-act="delete" data-id="${u.id}">${lbl('delete','Löschen','Endgültig löschen?')}</button>`}</div></td></tr>`}).join('');
+  }
+  async function load(){const j=await api('/api/admin/users');if(j.games)GAMES=j.games;users=j.users;render()}
+  $('#ulist').addEventListener('change',async e=>{const c=e.target.closest('input[data-games]');if(!c)return;const id=c.dataset.games;
+    const games=[...document.querySelectorAll(`input[data-games="${id}"]:checked`)].map(x=>x.value);
+    try{await api(`/api/admin/users/${id}/games`,{method:'POST',body:{games}})}catch(x){$('#nerr').textContent=x.message}load()});
+  $('#ulist').addEventListener('click',async e=>{const b=e.target.closest('button[data-act]');if(!b)return;const act=b.dataset.act,id=b.dataset.id,key=act+':'+id;
+    const unlock=act==='toggle'&&b.closest('tr').classList.contains('off');
+    if(!unlock&&confirmKey!==key){confirmKey=key;return render()}confirmKey='';
+    try{const j=await api(`/api/admin/users/${id}/${act}`,{method:'POST',body:{}});if(act==='reset')pwShow('Neues Erst-Passwort',j.username,j.password)}catch(x){$('#nerr').textContent=x.message}
+    load()});
+  $('#nform').addEventListener('submit',async e=>{e.preventDefault();const err=$('#nerr');err.textContent='';
+    const username=$('#nu').value.trim().toLowerCase(),display=$('#nd').value.trim();
+    const games=[...document.querySelectorAll('input[name=ng]:checked')].map(x=>x.value);
+    if(!/^[a-z0-9._-]{3,24}$/.test(username)){err.textContent='Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.';return}
+    $('#nbtn').disabled=true;
+    try{const j=await api('/api/admin/users',{method:'POST',body:{username,display,games,admin:$('#na').checked}});pwShow('Zugang angelegt für '+(j.display||j.username),j.username,j.password);$('#nu').value='';$('#nd').value='';$('#na').checked=false;newGames();load()}
+    catch(x){err.textContent=x.message}
+    $('#nbtn').disabled=false});
+  $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
+  newGames();
+  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load()}).catch(()=>{});
+})();
+</script>
+</body>
+</html>

@@ -3,9 +3,15 @@ services:
     build: .
     container_name: abo-sale
     restart: unless-stopped
+    volumes:
+      - abo-data:/data        # Datenbank: zentrale Zugänge und Sitzungen
     networks:
       - web
     # Keine ports: – der Zugriff läuft ausschließlich über den Caddy-Container (Netzwerk "web").
+    # Die Spielserver erreichen den Dienst intern unter http://abo-sale/api/me.
+
+volumes:
+  abo-data:
 
 networks:
   web:

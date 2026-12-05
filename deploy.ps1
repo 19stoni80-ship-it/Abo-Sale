@@ -17,16 +17,15 @@ ssh -o BatchMode=yes $HostAlias 'whoami && docker ps --format "{{.Names}}"'
 Check 'SSH-Verbindung (zuerst im Projekt Die Erben deploy.ps1 ausführen)'
 
 Step 'Schritt 2: Dateien auf den Server kopieren'
-ssh $HostAlias "mkdir -p $Remote/site/img"
+ssh $HostAlias "mkdir -p $Remote"
 Check 'Ordner anlegen'
 scp "$Here\Dockerfile" "$Here\compose.yml" "$Here\deploy\caddy-add.sh" "$Here\deploy\server-deploy.sh" "${HostAlias}:$Remote/"
 Check 'Dockerfile, compose.yml und Skripte kopieren'
-scp "$Here\site\index.html" "${HostAlias}:$Remote/site/"
-Check 'index.html kopieren'
-scp "$Here\site\img\onkel.jpg" "$Here\site\img\karte.jpg" "$Here\site\img\piraten.jpg" "$Here\site\img\buero.jpg" "${HostAlias}:$Remote/site/img/"
-Check 'Bilder kopieren'
-ssh $HostAlias "sed -i 's/\r$//' $Remote/caddy-add.sh $Remote/server-deploy.sh && chmod 755 $Remote/caddy-add.sh $Remote/server-deploy.sh"
-Check 'Skripte vorbereiten'
+ssh $HostAlias "rm -rf $Remote/site.neu"
+scp -r "$Here\site" "${HostAlias}:$Remote/site.neu"
+Check 'Seite und Konto-Dienst kopieren'
+ssh $HostAlias "rm -rf $Remote/site && mv $Remote/site.neu $Remote/site && sed -i 's/\r$//' $Remote/caddy-add.sh $Remote/server-deploy.sh && chmod 755 $Remote/caddy-add.sh $Remote/server-deploy.sh"
+Check 'Dateien übernehmen'
 
 Step 'Schritt 3: Container bauen und starten'
 ssh $HostAlias "cd $Remote && docker compose up -d --build && docker compose ps"
@@ -39,5 +38,7 @@ Check 'Caddy-Eintrag'
 Step 'Schritt 5: Prüfen'
 Start-Sleep -Seconds 5
 curl.exe -sI "https://$Domain" | Select-Object -First 5
-Write-Host "`nFertig. Die Seite liegt unter https://$Domain" -ForegroundColor Green
+Step 'Schritt 6: Erst-Passwort des Admins (nur beim allerersten Start vorhanden)'
+ssh $HostAlias "docker exec abo-sale cat /data/admin-erstpasswort.txt 2>/dev/null || echo 'Kein Erst-Passwort mehr vorhanden - der Admin hat schon ein eigenes Passwort.'"
+Write-Host "`nFertig. Die Seite liegt unter https://$Domain - Verwaltung: https://$Domain/verwaltung" -ForegroundColor Green
 Read-Host 'Enter zum Beenden'

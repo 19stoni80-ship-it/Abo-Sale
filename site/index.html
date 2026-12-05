@@ -45,6 +45,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <nav style="display: flex; gap: 22px; flex: 1; flex-wrap: wrap; font-weight: 600; font-size: 15px">
 <a href="#spiele" style="text-decoration: none">Spiele</a><a href="#preise" style="text-decoration: none">Abo</a><a href="#ablauf" style="text-decoration: none">So funktioniert’s</a><a href="#fragen" style="text-decoration: none">Fragen</a>
 </nav>
+<a href="/verwaltung" id="admlink" hidden style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Verwaltung</a>
 <a href="#anmelden" id="loginbtn" data-login style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Anmelden</a>
 <a href="#preise" style="text-decoration: none; font-weight: 700; font-size: 15px; background: #d63a2a; color: #fff; padding: 11px 18px; border-radius: 10px">Abo starten</a>
 </div>
@@ -382,12 +383,20 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
   <form class="box2" id="lform" novalidate>
     <button class="x" type="button" id="dlgx" aria-label="Schließen">×</button>
     <h2 id="dlgt">Anmelden</h2>
-    <p id="dlgp">Mit Ihrem Konto für alle Spiele.</p>
-    <label class="fld">Benutzername<input id="lu" autocomplete="username" maxlength="64"></label>
-    <label class="fld">Passwort<input id="lp" type="password" autocomplete="current-password" maxlength="128"></label>
-    <button class="btn pri" id="lgo" style="width:100%">Anmelden</button>
+    <p id="dlgp">Ein Konto für alle Spiele.</p>
+    <div id="stLogin">
+      <label class="fld">Benutzername<input id="lu" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64"></label>
+      <label class="fld">Passwort<input id="lp" type="password" autocomplete="current-password" maxlength="200"></label>
+      <button class="btn pri" id="lgo" style="width:100%">Anmelden</button>
+      <p style="margin:14px 0 0;font-size:14px">Noch kein Konto? <a href="#preise" id="toabo" style="font-weight:700;color:#d63a2a">Abo wählen</a></p>
+    </div>
+    <div id="stPw" hidden>
+      <label class="fld">Bisheriges Passwort (Erst-Passwort)<input id="po" type="password" autocomplete="current-password" maxlength="200"></label>
+      <label class="fld">Neues Passwort <span style="font-size:13px">(mindestens 8 Zeichen)</span><input id="pn" type="password" autocomplete="new-password" maxlength="200"></label>
+      <label class="fld">Neues Passwort wiederholen<input id="pn2" type="password" autocomplete="new-password" maxlength="200"></label>
+      <button class="btn pri" id="pgo" style="width:100%">Passwort speichern</button>
+    </div>
     <p class="lmsg" id="lmsg" role="status"></p>
-    <p style="margin:14px 0 0;font-size:14px">Noch kein Konto? <a href="#preise" id="toabo" style="font-weight:700;color:#d63a2a">Abo wählen</a></p>
   </form>
 </div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -408,14 +417,14 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <script>{
 const $=s=>document.querySelector(s);
 const VIEWS=['die-erben','der-ankick','global-1940'];
-const GAMES={erben:'https://erben.tonisteiner.com/',ankick:'https://ankick.tonisteiner.com/',global:'https://global-1940.tonisteiner.com/'};
+const GAMES={erben:{n:'Die Erben 1980',url:'https://erben.tonisteiner.com/'},ankick:{n:'Der Ankick',url:'https://ankick.tonisteiner.com/'},global:{n:'Global 1940',url:null}};
 const TTL={start:'Tonisteiner Spiele – Abo','die-erben':'Die Erben 1980 – Tonisteiner Spiele','der-ankick':'Der Ankick – Tonisteiner Spiele','global-1940':'Global 1940 – Tonisteiner Spiele'};
-let ME=null,goAfter=null;
+let ME=null,goAfter=null,oldPw='';
 
 /* Ansichten: Startseite oder eine Spielvorstellung; andere Anker scrollen auf der Startseite */
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
-  if(h==='anmelden'){openLogin();return}
+  if(h==='anmelden'){if(!ME)openLogin();return}
   const v=VIEWS.includes(h)?h:'start';
   document.querySelectorAll('main.view').forEach(m=>m.hidden=m.id!=='view-'+v);
   document.title=TTL[v];
@@ -425,43 +434,74 @@ function route(){
 }
 addEventListener('hashchange',route);
 
-/* Anmeldung: dieselbe Schnittstelle wie bei Die Erben und Der Ankick (/api/login, /api/me, /api/logout) */
+/* Anmeldung beim zentralen Konto-Dienst: gilt für alle freigeschalteten Spiele */
 async function api(p,opt={}){
   const r=await fetch(p,{method:opt.method||'GET',credentials:'same-origin',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
   if(!/json/.test(r.headers.get('content-type')||''))throw Object.assign(new Error('offline'),{offline:true});
   const j=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(j.error||('Fehler '+r.status));
+  if(!r.ok)throw Object.assign(new Error(j.error||('Fehler '+r.status)),{status:r.status});
   return j;
 }
 function setMe(u){
-  ME=u||null;const b=$('#loginbtn');
+  ME=u||null;const b=$('#loginbtn'),adm=$('#admlink');
   if(ME){b.textContent='Abmelden ('+(ME.display||ME.username)+')';b.setAttribute('href','#abmelden')}
   else{b.textContent='Anmelden';b.setAttribute('href','#anmelden')}
+  adm.hidden=!(ME&&ME.admin&&!ME.mustChange);
 }
+function step(s){$('#stLogin').hidden=s!=='login';$('#stPw').hidden=s!=='pw';$('#lmsg').textContent=''}
 function openLogin(note){
-  $('#dlgp').textContent=note||'Mit Ihrem Konto für alle Spiele.';
-  $('#lmsg').textContent='';$('#dlg').hidden=false;
+  if(ME&&ME.mustChange){openPw();return}
+  $('#dlgt').textContent='Anmelden';
+  $('#dlgp').textContent=note||'Ein Konto für alle Spiele.';
+  step('login');$('#dlg').hidden=false;
   setTimeout(()=>$('#lu').focus(),30);
 }
+function openPw(){
+  $('#dlgt').textContent='Eigenes Passwort festlegen';
+  $('#dlgp').textContent='Beim ersten Anmelden ersetzen Sie das Erst-Passwort durch ein eigenes. Es gilt dann für alle Spiele.';
+  step('pw');$('#dlg').hidden=false;
+  if(oldPw)$('#po').value=oldPw;
+  setTimeout(()=>(oldPw?$('#pn'):$('#po')).focus(),30);
+}
 function closeLogin(){
-  $('#dlg').hidden=true;goAfter=null;
+  $('#dlg').hidden=true;goAfter=null;oldPw='';$('#lp').value='';$('#po').value='';$('#pn').value='';$('#pn2').value='';
   if(location.hash==='#anmelden')history.replaceState(null,'',location.pathname+location.search);
+}
+function afterLogin(){
+  const g=goAfter;closeLogin();
+  if(g){const x=GAMES[g];if(x&&x.url&&ME.games.includes(g))location.href=x.url;else if(x)notice(g)}
+}
+function notice(g){
+  const x=GAMES[g];
+  openLogin();step('none');$('#stLogin').hidden=true;
+  $('#dlgt').textContent=x.n;
+  $('#dlgp').textContent=!x.url?'Global 1940 kommt mit dem Abo auf den Server. Sobald es online ist, geht es hier weiter.':'Dieses Spiel ist für Ihren Zugang noch nicht freigeschaltet. Bitte wenden Sie sich an den Spielleiter.';
 }
 $('#dlgx').addEventListener('click',closeLogin);
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeLogin()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').hidden)closeLogin()});
 $('#toabo').addEventListener('click',()=>{$('#dlg').hidden=true;goAfter=null});
 $('#lform').addEventListener('submit',async e=>{
-  e.preventDefault();
-  const u=$('#lu').value.trim(),p=$('#lp').value,m=$('#lmsg');
+  e.preventDefault();const m=$('#lmsg');
+  if(!$('#stPw').hidden){ // Erst-Passwort ersetzen
+    const o=$('#po').value,n=$('#pn').value,n2=$('#pn2').value;
+    if(n.length<8){m.textContent='Das neue Passwort braucht mindestens 8 Zeichen.';return}
+    if(n!==n2){m.textContent='Die beiden neuen Passwörter stimmen nicht überein.';return}
+    m.textContent='Wird gespeichert …';$('#pgo').disabled=true;
+    try{await api('/api/password',{method:'POST',body:{old:o,new:n}});ME.mustChange=false;setMe(ME);afterLogin()}
+    catch(err){m.textContent=err.offline?'Der Server ist gerade nicht erreichbar.':err.message}
+    $('#pgo').disabled=false;return;
+  }
+  const u=$('#lu').value.trim(),p=$('#lp').value;
   if(!u||!p){m.textContent='Bitte Benutzername und Passwort eingeben.';return}
   m.textContent='Anmeldung läuft …';$('#lgo').disabled=true;
   try{
     const j=await api('/api/login',{method:'POST',body:{username:u,password:p}});
-    $('#lp').value='';setMe(j.user);const g=goAfter;closeLogin();if(g)location.href=g;
+    setMe(j.user);
+    if(j.user.mustChange){oldPw=p;$('#lp').value='';openPw()}else afterLogin();
   }catch(err){
     if(err.offline||err instanceof TypeError)
-      m.innerHTML='Die gemeinsame Anmeldung für das Abo wird gerade eingerichtet. Bis dahin melden Sie sich direkt im Spiel an: <a href="https://erben.tonisteiner.com/">Die Erben 1980</a> · <a href="https://ankick.tonisteiner.com/">Der Ankick</a> · <a href="https://global-1940.tonisteiner.com/">Global 1940</a>';
+      m.innerHTML='Die gemeinsame Anmeldung ist hier gerade nicht erreichbar. Sie können sich direkt im Spiel anmelden: <a href="https://erben.tonisteiner.com/">Die Erben 1980</a> · <a href="https://ankick.tonisteiner.com/">Der Ankick</a>';
     else m.textContent=err.message;
   }
   $('#lgo').disabled=false;
@@ -473,12 +513,13 @@ document.addEventListener('click',async e=>{
     else openLogin();
     return}
   const p=e.target.closest('[data-play]');if(!p)return;
-  e.preventDefault();const url=GAMES[p.dataset.play];
-  if(ME&&url){location.href=url;return}
-  if(!url){goAfter=null;openLogin('Global 1940 kommt mit dem Abo auf den Server. Melden Sie sich an – das Spiel wird freigeschaltet, sobald es online ist.');return}
-  goAfter=url;openLogin('Melden Sie sich an, um zu spielen.');
+  e.preventDefault();const g=p.dataset.play,x=GAMES[g];if(!x)return;
+  if(ME&&!ME.mustChange){if(x.url&&ME.games.includes(g))location.href=x.url;else notice(g);return}
+  goAfter=g;
+  if(ME&&ME.mustChange){openPw();return}
+  openLogin('Melden Sie sich an, um '+x.n+' zu spielen.');
 });
-api('/api/me').then(j=>{if(j&&j.user)setMe(j.user)}).catch(()=>{});
+api('/api/me').then(j=>{if(j&&j.user){setMe(j.user);if(j.user.mustChange)openPw()}}).catch(()=>{});
 route();
 }
 </script>
