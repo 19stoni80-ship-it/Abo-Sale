@@ -52,6 +52,11 @@ for (const c of ["meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'", 'meld
   'meldungen ADD COLUMN user_seen INTEGER NOT NULL DEFAULT 1', 'users ADD COLUMN news_seen INTEGER NOT NULL DEFAULT 0',
   'users ADD COLUMN delete_requested INTEGER', 'users ADD COLUMN birth_year INTEGER', 'users ADD COLUMN manager_id INTEGER',
   'users ADD COLUMN limit_min INTEGER', 'users ADD COLUMN mp_off INTEGER NOT NULL DEFAULT 0', 'users ADD COLUMN family_admin INTEGER NOT NULL DEFAULT 0']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
+db.exec(`CREATE TABLE IF NOT EXISTS einladungen(
+  token TEXT PRIMARY KEY, kind TEXT NOT NULL DEFAULT 'familie', manager_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', jahrgang INTEGER, limit_min INTEGER,
+  mp_off INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, expires INTEGER NOT NULL, used_by INTEGER, used_at INTEGER, revoked INTEGER);`);
+try { db.exec('ALTER TABLE users ADD COLUMN games_before TEXT'); } catch {}
 db.exec(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS playday(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL, tag TEXT NOT NULL,
   sek INTEGER NOT NULL DEFAULT 0, zuletzt INTEGER NOT NULL, PRIMARY KEY(user_id, game, tag));`);
@@ -128,6 +133,16 @@ const gameList = s => String(s || '').split(',').map(x => x.trim()).filter(x => 
 db.exec('UPDATE users SET family_admin=1 WHERE family_admin=0 AND id IN (SELECT manager_id FROM users WHERE manager_id IS NOT NULL)');
 const DEFAULT_MIN_AGE = { erben: 8, ankick: 8, global: 14 };
 const MAX_FAMILY_MEMBERS = 3; // plus Verwalter = 4 Konten
+const INVITE_DAYS = 7;
+const openInvites = mid => db.prepare("SELECT * FROM einladungen WHERE manager_id=? AND kind='familie' AND used_by IS NULL AND revoked IS NULL AND expires>? ORDER BY created").all(mid, now());
+const placesUsed = mid => db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(mid).c + openInvites(mid).length;
+const inviteLink = (req, token) => `${isHttps(req) ? 'https' : 'http'}://${req.headers.host}/einladung?t=${token}`;
+function startSession(req, uid) {
+  const token = crypto.randomBytes(32).toString('base64url');
+  db.prepare('INSERT INTO sessions(token,user_id,created,expires) VALUES(?,?,?,?)').run(token, uid, now(), now() + SESSION_DAYS * 864e5);
+  db.prepare('UPDATE users SET last_login=? WHERE id=?').run(now(), uid);
+  return sessionCookie(req, token, SESSION_DAYS * 86400);
+}
 function minAges() {
   let v = {}; try { v = JSON.parse(db.prepare("SELECT v FROM settings WHERE k='min_age'").get()?.v || '{}'); } catch {}
   const o = {}; for (const g of Object.keys(GAMES)) o[g] = Number.isInteger(v[g]) ? v[g] : DEFAULT_MIN_AGE[g] || 0; return o;
@@ -195,6 +210,67 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
   if (p === '/api/spiele' && m === 'GET') return send(res, 200, { games: GAMES, alter: minAges() });
+  // ---------- Einladungen (öffentlich über den Link) ----------
+  const em = p.match(/^\/api\/einladung\/([A-Za-z0-9_-]{20,64})(\/annehmen)?$/);
+  if (em) {
+    const inv = db.prepare('SELECT * FROM einladungen WHERE token=?').get(em[1]);
+    const mgr = inv && db.prepare('SELECT * FROM users WHERE id=?').get(inv.manager_id);
+    const target = inv && inv.user_id ? db.prepare('SELECT * FROM users WHERE id=?').get(inv.user_id) : null;
+    const gone = !inv || !mgr || inv.revoked || (inv.kind === 'reset' && (!target || target.manager_id !== mgr.id));
+    if (gone) return send(res, 404, { error: 'Diese Einladung gibt es nicht (mehr). Bitte um einen neuen Link bitten.' });
+    if (inv.used_by) return send(res, 410, { error: 'Dieser Link wurde schon verwendet.', benutzt: true });
+    if (inv.expires < now()) return send(res, 410, { error: 'Dieser Link ist abgelaufen. Bitte um einen neuen Link bitten.' });
+    if (!em[2] && m === 'GET') {
+      const cu = currentUser(req);
+      return send(res, 200, { art: inv.kind, von: mgr.display, name: inv.name, gueltigBis: inv.expires,
+        benutzer: target ? target.username : null, angemeldet: cu ? { username: cu.username, display: cu.display } : null });
+    }
+    if (em[2] && m === 'POST') {
+      const ip = (req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+      if (tooMany(ip)) return send(res, 429, { error: 'Zu viele Versuche – bitte 10 Minuten warten.' });
+      const b = await readBody(req), t = now();
+      const done = uid => db.prepare('UPDATE einladungen SET used_by=?, used_at=? WHERE token=?').run(uid, t, inv.token);
+      if (inv.kind === 'reset') {
+        if (!validPw(b.password)) return send(res, 400, { error: 'Das Passwort braucht mindestens 8 Zeichen.' });
+        db.prepare('UPDATE users SET pass=?, must_change=0 WHERE id=?').run(hashPw(b.password), target.id);
+        db.prepare('DELETE FROM sessions WHERE user_id=?').run(target.id);
+        done(target.id);
+        return send(res, 200, { ok: true, user: pub(db.prepare('SELECT * FROM users WHERE id=?').get(target.id)) }, { 'Set-Cookie': startSession(req, target.id) });
+      }
+      if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(mgr.id).c >= MAX_FAMILY_MEMBERS) return send(res, 409, { error: 'Die Familie ist schon voll.' });
+      const settings = uid => {
+        db.prepare('UPDATE users SET manager_id=?, limit_min=?, mp_off=? WHERE id=?').run(mgr.id, inv.limit_min, inv.mp_off, uid);
+        if (inv.jahrgang) db.prepare('UPDATE users SET birth_year=? WHERE id=?').run(inv.jahrgang, uid);
+      };
+      if (b.bestehend) { // vorhandenes Konto in die Familie holen (angemeldet oder mit Benutzername und Passwort)
+        let x = currentUser(req), cookie = null;
+        if (!x || b.username) {
+          x = db.prepare('SELECT * FROM users WHERE username=?').get(String(b.username || '').trim().toLowerCase());
+          if (!x || !checkPw(String(b.password || ''), x.pass)) { noteFail(ip); return send(res, 401, { error: 'Benutzername oder Passwort falsch.' }); }
+          if (x.disabled) return send(res, 403, { error: 'Dieser Zugang ist gesperrt.' });
+          cookie = startSession(req, x.id);
+        }
+        if (x.id === mgr.id) return send(res, 400, { error: 'Das ist Ihr eigener Familien-Admin-Zugang.' });
+        if (x.is_admin || x.family_admin) return send(res, 400, { error: 'Dieser Zugang verwaltet selbst Zugänge oder eine Familie und kann nicht Mitglied werden.' });
+        if (x.manager_id) return send(res, 400, { error: 'Dieser Zugang gehört schon zu einer Familie.' });
+        const union = [...new Set([...gameList(x.games), ...gameList(mgr.games)])].join(',');
+        db.prepare('UPDATE users SET games_before=?, games=? WHERE id=?').run(x.games, union, x.id);
+        settings(x.id); done(x.id);
+        return send(res, 200, { ok: true, user: pub(db.prepare('SELECT * FROM users WHERE id=?').get(x.id)) }, cookie ? { 'Set-Cookie': cookie } : {});
+      }
+      const username = String(b.username || '').trim().toLowerCase();
+      const display = String(b.display || inv.name || '').trim().replace(/\s+/g, ' ').slice(0, 40) || username;
+      if (!validUser(username)) return send(res, 400, { error: 'Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.' });
+      if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return send(res, 409, { error: 'Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.' });
+      if (!validPw(b.password)) return send(res, 400, { error: 'Das Passwort braucht mindestens 8 Zeichen.' });
+      const r = db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created,games_before) VALUES(?,?,?,0,0,?,?,\'\')')
+        .run(username, display, hashPw(b.password), gameList(mgr.games).join(','), t);
+      const uid = Number(r.lastInsertRowid); settings(uid); done(uid);
+      return send(res, 200, { ok: true, user: pub(db.prepare('SELECT * FROM users WHERE id=?').get(uid)) }, { 'Set-Cookie': startSession(req, uid) });
+    }
+    return send(res, 405, { error: 'Nicht erlaubt' });
+  }
+
   const u = currentUser(req);
   if (!u) return send(res, 401, { error: 'Bitte anmelden.' });
 
@@ -247,7 +323,45 @@ async function api(req, res, url) {
   if (p === '/api/konto/familie' && m === 'GET') {
     if (!u.family_admin) return send(res, 403, { error: 'Kein Familien-Abo.' });
     const mem = db.prepare('SELECT * FROM users WHERE manager_id=? ORDER BY display').all(u.id);
-    return send(res, 200, { mitglieder: mem.map(famRow), max: MAX_FAMILY_MEMBERS, alter: minAges(), games: GAMES });
+    const inv = openInvites(u.id).map(i => ({ token: i.token, name: i.name, created: i.created, expires: i.expires, link: inviteLink(req, i.token) }));
+    return send(res, 200, { mitglieder: mem.map(famRow), einladungen: inv, max: MAX_FAMILY_MEMBERS, alter: minAges(), games: GAMES });
+  }
+  if (p === '/api/konto/familie/einladen' && m === 'POST') {
+    if (!u.family_admin) return send(res, 403, { error: 'Kein Familien-Abo.' });
+    if (placesUsed(u.id) >= MAX_FAMILY_MEMBERS) return send(res, 409, { error: 'Alle 3 Plätze sind belegt (Mitglieder und offene Einladungen).' });
+    if (db.prepare('SELECT COUNT(*) c FROM einladungen WHERE manager_id=? AND created>?').get(u.id, now() - 864e5).c >= 10) return send(res, 429, { error: 'Heute wurden schon 10 Links erzeugt. Bitte morgen wieder.' });
+    const b = await readBody(req), name = String(b.name || '').trim().replace(/\s+/g, ' ');
+    if (name.length < 2 || name.length > 40) return send(res, 400, { error: 'Bitte einen Namen mit 2 bis 40 Zeichen eingeben.' });
+    const y = b.jahrgang === null || b.jahrgang === '' || b.jahrgang === undefined ? null : +b.jahrgang;
+    if (y !== null && (!Number.isInteger(y) || y < thisYear() - 110 || y > thisYear())) return send(res, 400, { error: 'Bitte einen gültigen Jahrgang wählen.' });
+    const l = b.limit === null || b.limit === '' || b.limit === undefined ? null : +b.limit;
+    if (l !== null && !(Number.isInteger(l) && l >= 15 && l <= 600)) return send(res, 400, { error: 'Tageslimit: 15 bis 600 Minuten oder kein Limit.' });
+    const token = crypto.randomBytes(24).toString('base64url'), t = now();
+    db.prepare('INSERT INTO einladungen(token,kind,manager_id,name,jahrgang,limit_min,mp_off,created,expires) VALUES(?,?,?,?,?,?,?,?,?)')
+      .run(token, 'familie', u.id, name, y, l, b.mpAus ? 1 : 0, t, t + INVITE_DAYS * 864e5);
+    return send(res, 200, { ok: true, token, name, expires: t + INVITE_DAYS * 864e5, link: inviteLink(req, token) });
+  }
+  const ezm = p.match(/^\/api\/konto\/familie\/einladung\/([A-Za-z0-9_-]{20,64})\/zurueck$/);
+  if (ezm && m === 'POST') {
+    db.prepare('UPDATE einladungen SET revoked=? WHERE token=? AND manager_id=? AND used_by IS NULL').run(now(), ezm[1], u.id);
+    return send(res, 200, { ok: true });
+  }
+  const fam2 = p.match(/^\/api\/konto\/familie\/(\d+)\/(entfernen|passwort)$/);
+  if (fam2 && m === 'POST') {
+    const x = db.prepare('SELECT * FROM users WHERE id=? AND manager_id=?').get(+fam2[1], u.id);
+    if (!x) return send(res, 404, { error: 'Dieses Mitglied gehört nicht zu Ihrer Familie.' });
+    const b = await readBody(req);
+    if (fam2[2] === 'passwort') { // Link zum Festlegen eines neuen Passworts
+      db.prepare("UPDATE einladungen SET revoked=? WHERE kind='reset' AND user_id=? AND used_by IS NULL").run(now(), x.id);
+      const token = crypto.randomBytes(24).toString('base64url'), t = now();
+      db.prepare('INSERT INTO einladungen(token,kind,manager_id,user_id,name,created,expires) VALUES(?,?,?,?,?,?,?)').run(token, 'reset', u.id, x.id, x.display, t, t + 2 * 864e5);
+      return send(res, 200, { ok: true, link: inviteLink(req, token), expires: t + 2 * 864e5, name: x.display });
+    }
+    if (!checkPw(String(b.password || ''), u.pass)) return send(res, 400, { error: 'Ihr Passwort stimmt nicht.' });
+    // Konto bleibt bestehen; Spiele wie vor dem Familien-Abo (neu angelegte Konten: keine)
+    db.prepare('UPDATE users SET manager_id=NULL, limit_min=NULL, mp_off=0, games=COALESCE(games_before, games), games_before=NULL WHERE id=?').run(x.id);
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(x.id);
+    return send(res, 200, { ok: true });
   }
   const fmm = p.match(/^\/api\/konto\/familie\/(\d+)$/);
   if (fmm && m === 'POST') {
@@ -396,7 +510,7 @@ async function api(req, res, url) {
           if (x.family_admin) return send(res, 400, { error: `${x.display} ist selbst Familien-Admin.` });
           if (mg.manager_id) return send(res, 400, { error: `${mg.display} ist selbst Mitglied einer Familie und kann keine verwalten.` });
           if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(x.id).c) return send(res, 400, { error: `${x.display} verwaltet selbst eine Familie.` });
-          if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=? AND id<>?').get(mid, x.id).c >= MAX_FAMILY_MEMBERS) return send(res, 400, { error: `Die Familie von ${mg.display} ist schon voll (höchstens ${MAX_FAMILY_MEMBERS + 1} Konten).` });
+          if (db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=? AND id<>?').get(mid, x.id).c + openInvites(mid).length >= MAX_FAMILY_MEMBERS) return send(res, 400, { error: `Die Familie von ${mg.display} ist schon voll (höchstens ${MAX_FAMILY_MEMBERS + 1} Konten).` });
         }
         db.prepare('UPDATE users SET manager_id=? WHERE id=?').run(mid, x.id);
       }
@@ -480,6 +594,7 @@ function serveStatic(req, res, url) {
   if (rel === '/' || rel === '') rel = '/index.html';
   if (rel === '/verwaltung') rel = '/verwaltung.html';
   if (rel === '/konto') rel = '/konto.html';
+  if (rel === '/einladung') rel = '/einladung.html';
   const need = PROTECTED[rel];
   if (need) {
     const u = currentUser(req);

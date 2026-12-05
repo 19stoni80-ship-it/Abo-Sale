@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Einladung – Tonisteiner Spiele</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#d63a2a;--ink:#1d1a16;--mu:#6b6358;--ln:#e2d9c9;--bg:#f4efe6;--card:#fffdf8;--ok:#2f7a4f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}
+h1,h2{font-family:'Big Shoulders Display',sans-serif;font-weight:900;margin:0;line-height:1.05}
+.top{background:var(--ink)}.top .wrap{padding:14px 0}
+.brand{font:900 24px/1 'Big Shoulders Display',sans-serif;color:#f4efe6;text-decoration:none}.brand b{color:var(--acc)}
+.wrap{width:min(560px,100% - 32px);margin:0 auto}
+main{padding:34px 0 60px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:18px;padding:28px}
+h1{font-size:44px;margin:0 0 8px}
+.lead{color:#4d463c;margin:0 0 6px}
+.mu{color:var(--mu)}.sm{font-size:14px}
+.games{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 20px}
+.games span{background:#f1ebe0;border-radius:99px;padding:4px 12px;font-size:14px;font-weight:600}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#efe7d8;border-radius:12px;padding:4px;margin:0 0 18px}
+.tabs button{border:0;background:none;border-radius:9px;min-height:44px;font:700 15px Figtree,sans-serif;color:var(--mu);cursor:pointer}
+.tabs button[aria-selected=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14.5px;margin-bottom:14px}
+label.f small{font-weight:500;color:var(--mu)}
+label.f input{font:500 16px Figtree,sans-serif;padding:11px 12px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;width:100%;min-height:46px}
+.pw{position:relative;display:block}.pw input{padding-right:48px}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--mu);border-radius:8px;font-size:17px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:12px;padding:12px 18px;min-height:48px;font:700 16px/1.2 Figtree,sans-serif;text-decoration:none;cursor:pointer;border:1.5px solid var(--ln);background:#fff;color:var(--ink)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc);width:100%}
+.btn[disabled]{opacity:.6;cursor:default}
+.msg{min-height:1.4em;margin:12px 0 0;font-weight:600;color:var(--acc)}
+.me{background:#f6f1e7;border-radius:12px;padding:14px 16px;margin-bottom:14px}
+.link{background:none;border:0;padding:8px 0;color:var(--ink);text-decoration:underline;font:600 15px Figtree,sans-serif;cursor:pointer;min-height:40px}
+.done{text-align:center}.done .ic{font-size:52px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="/">Tonisteiner <b>Spiele</b></a></div></header>
+<main class="wrap">
+  <div class="card" id="card"><p class="mu">Einladung wird geladen …</p></div>
+</main>
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const dd=t=>new Date(t).toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric'});
+  const token=new URLSearchParams(location.search).get('t')||'';
+  let I=null;
+  async function api(path,opt){opt=opt||{};
+    const r=await fetch(path,{method:opt.method||'GET',credentials:'same-origin',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
+    let j={};try{j=await r.json()}catch(_){}
+    if(!r.ok)throw new Error(j.error||'Der Server ist gerade nicht erreichbar.');return j}
+  const pwField=(id,label,ac)=>`<label class="f">${label}<span class="pw"><input type="password" id="${id}" autocomplete="${ac}" required><button type="button" data-eye="${id}" aria-label="Passwort anzeigen">👁</button></span></label>`;
+  function fail(t){$('#card').innerHTML=`<h1>Link nicht gültig</h1><p class="lead">${esc(t)}</p><div class="row" style="justify-content:flex-start"><a class="btn" href="/">Zur Startseite</a></div>`}
+  function welcome(u,join){
+    const g=(u&&u.games||[]).length;
+    $('#card').innerHTML=`<div class="done"><div class="ic" aria-hidden="true">🎉</div><h1>${I.art==='reset'?'Passwort geändert':'Willkommen in der Familie!'}</h1>
+      <p class="lead">${I.art==='reset'?'Sie sind jetzt mit dem neuen Passwort angemeldet.':`Sie sind jetzt Mitglied im Familien-Abo von ${esc(I.von)}${join?' – Ihre Spielstände bleiben erhalten':''}.`}</p>
+      ${I.art!=='reset'&&!g?'<p class="mu sm">Einige Spiele sind noch gesperrt, zum Beispiel bis der Jahrgang eingetragen ist. Mehr dazu in „Mein Konto“.</p>':''}
+      <div class="row"><a class="btn pri" style="width:auto" href="/#spiele">Zu den Spielen</a><a class="btn" href="/konto">Mein Konto</a></div></div>`}
+  function render(tab){
+    if(I.art==='reset'){
+      $('#card').innerHTML=`<h1>Neues Passwort</h1><p class="lead">für <b>${esc(I.benutzer)}</b> – ${esc(I.von)} hat das Zurücksetzen angefordert.</p><p class="mu sm" style="margin:0 0 18px">Der Link gilt bis ${dd(I.gueltigBis)} und nur einmal.</p>
+        <form id="f" novalidate><input type="text" autocomplete="username" value="${esc(I.benutzer)}" hidden>${pwField('p1','Neues Passwort <small>mindestens 8 Zeichen</small>','new-password')}${pwField('p2','Neues Passwort wiederholen','new-password')}
+        <button class="btn pri" type="submit">Passwort speichern und anmelden</button><p class="msg" id="m" aria-live="polite"></p></form>`;
+      $('#f').addEventListener('submit',async e=>{e.preventDefault();const m=$('#m'),p=$('#p1').value;
+        if(p.length<8)return m.textContent='Das Passwort braucht mindestens 8 Zeichen.';if(p!==$('#p2').value)return m.textContent='Die beiden Passwörter stimmen nicht überein.';
+        try{const j=await api(`/api/einladung/${token}/annehmen`,{method:'POST',body:{password:p}});welcome(j.user)}catch(x){m.textContent=x.message}});
+      return}
+    tab=tab||'neu';
+    const head=`<h1>Einladung</h1><p class="lead"><b>${esc(I.von)}</b> lädt ${I.name?`<b>${esc(I.name)}</b>`:'Sie'} ins Familien-Abo von Tonisteiner Spiele ein – mit eigenem Konto und eigenen Spielständen.</p>
+      <div class="games" aria-label="Spiele"><span>Die Erben 1980</span><span>Der Ankick</span><span>Global 1940</span></div>
+      <div class="tabs" role="tablist"><button type="button" role="tab" data-tab="neu" aria-selected="${tab==='neu'}">Neues Konto</button><button type="button" role="tab" data-tab="alt" aria-selected="${tab==='alt'}">Ich habe schon ein Konto</button></div>`;
+    let body;
+    if(tab==='neu')body=`<form id="f" novalidate>
+      <label class="f">Benutzername <small>zum Anmelden: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich</small><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="24" required></label>
+      <label class="f">Anzeigename <small>so heißen Sie in den Spielen</small><input id="d" maxlength="40" value="${esc(I.name)}" autocomplete="nickname"></label>
+      ${pwField('p1','Passwort <small>mindestens 8 Zeichen</small>','new-password')}${pwField('p2','Passwort wiederholen','new-password')}
+      <button class="btn pri" type="submit">Konto anlegen und beitreten</button><p class="msg" id="m" aria-live="polite"></p>
+      <p class="mu sm" style="margin:10px 0 0">Der Link gilt bis ${dd(I.gueltigBis)} und nur einmal.</p></form>`;
+    else if(I.angemeldet&&tab!=='alt2')body=`<div class="me">Sie sind angemeldet als <b>${esc(I.angemeldet.display)}</b> (${esc(I.angemeldet.username)}). Ihre Spielstände bleiben erhalten.</div>
+      <button class="btn pri" type="button" id="join">Als ${esc(I.angemeldet.display)} beitreten</button><p class="msg" id="m" aria-live="polite"></p>
+      <button class="link" type="button" data-tab="alt2">Mit einem anderen Konto beitreten</button>`;
+    else body=`<form id="f2" novalidate><p class="mu sm" style="margin:0 0 14px">Melden Sie sich mit Ihrem bisherigen Konto an. Ihre Spielstände bleiben erhalten.</p>
+      <label class="f">Benutzername<input id="u2" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>${pwField('p3','Passwort','current-password')}
+      <button class="btn pri" type="submit">Anmelden und beitreten</button><p class="msg" id="m" aria-live="polite"></p></form>`;
+    $('#card').innerHTML=head+body;
+    const f=$('#f');if(f)f.addEventListener('submit',async e=>{e.preventDefault();const m=$('#m'),u=$('#u').value.trim().toLowerCase(),p=$('#p1').value;
+      if(!/^[a-z0-9._-]{3,24}$/.test(u))return m.textContent='Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.';
+      if(p.length<8)return m.textContent='Das Passwort braucht mindestens 8 Zeichen.';if(p!==$('#p2').value)return m.textContent='Die beiden Passwörter stimmen nicht überein.';
+      try{const j=await api(`/api/einladung/${token}/annehmen`,{method:'POST',body:{username:u,display:$('#d').value,password:p}});welcome(j.user)}catch(x){m.textContent=x.message}});
+    const jb=$('#join');if(jb)jb.addEventListener('click',async()=>{try{const j=await api(`/api/einladung/${token}/annehmen`,{method:'POST',body:{bestehend:true}});welcome(j.user,true)}catch(x){$('#m').textContent=x.message}});
+    const f2=$('#f2');if(f2)f2.addEventListener('submit',async e=>{e.preventDefault();
+      try{const j=await api(`/api/einladung/${token}/annehmen`,{method:'POST',body:{bestehend:true,username:$('#u2').value.trim(),password:$('#p3').value}});welcome(j.user,true)}catch(x){$('#m').textContent=x.message}});
+  }
+  document.addEventListener('click',e=>{const t=e.target.closest('[data-tab]');if(t)return render(t.dataset.tab);
+    const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye),show=i.type==='password';
+    i.type=show?'text':'password';b.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen');b.textContent=show?'🙈':'👁'});
+  if(!/^[A-Za-z0-9_-]{20,64}$/.test(token))return fail('In diesem Link fehlt die Einladung. Bitte den ganzen Link öffnen.');
+  api('/api/einladung/'+token).then(j=>{I=j;render()}).catch(x=>fail(x.message));
+})();
+</script>
+</body>
+</html>

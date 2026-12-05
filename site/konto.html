@@ -91,6 +91,20 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
 .lim b{font-variant-numeric:tabular-nums}
 .bar{flex:1 1 200px;height:10px;border-radius:99px;background:#efe3c2;overflow:hidden}.bar i{display:block;height:100%;background:#d63a2a}
 .fam{display:grid;gap:14px}
+.invite{margin:0 0 16px;display:grid;gap:12px}
+.ibox{border:1.5px solid #9fd3ab;background:#eef8f0;border-radius:14px;padding:16px 18px}
+.ibox h3{font-size:22px;margin:0 0 6px}
+.ibox .lnk{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.ibox code{flex:1 1 260px;font:13.5px/1.4 ui-monospace,Consolas,monospace;background:#fff;border:1px solid #cfe6d4;border-radius:8px;padding:10px 12px;overflow-wrap:anywhere;user-select:all}
+.iform{border:1px solid var(--ln);border-radius:14px;background:#fff;padding:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;align-items:end}
+.iform h3{grid-column:1/-1;font-size:22px}.iform .wide{grid-column:1/-1}
+.iform input,.iform select{font:500 16px Figtree,sans-serif;padding:9px 10px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;min-height:44px;width:100%}
+.pend{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pend li{display:flex;gap:10px 14px;flex-wrap:wrap;align-items:center;border:1.5px dashed #c9bda8;border-radius:12px;padding:10px 14px;background:#fff}
+.pend li b{margin-right:auto}
+.mem .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-top:1px solid #eee6d6;padding-top:12px}
+.mem .acts input{font:500 15px Figtree,sans-serif;padding:8px 10px;border:1.5px solid var(--ln);border-radius:10px;min-height:42px;width:200px}
+@media (max-width:640px){.iform{grid-template-columns:1fr}}
 .mem{border:1px solid var(--ln);border-radius:14px;background:#fff;padding:18px;display:grid;grid-template-columns:1.1fr 1fr;gap:16px 22px}
 .mem h3{font-size:26px}.mem .who{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;grid-column:1/-1}
 .mem select{font:500 16px Figtree,sans-serif;padding:9px 10px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;min-height:44px;width:100%}
@@ -140,7 +154,8 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
 
   <section class="card" id="familie" aria-labelledby="h-f" hidden>
     <h2 id="h-f">Meine Familie</h2>
-    <p class="sub">Sie verwalten das Familien-Abo: Jahrgang, tägliche Spielzeit und Mehrspieler für jedes Mitglied. Spielzeiten sehen Sie nur bei Minderjährigen.</p>
+    <p class="sub">Sie verwalten das Familien-Abo: Laden Sie bis zu 3 Personen per Link ein und regeln Sie Jahrgang, tägliche Spielzeit und Mehrspieler. Spielzeiten sehen Sie nur bei Minderjährigen.</p>
+    <div class="invite" id="invite"></div>
     <div class="fam" id="fam"></div>
     <p class="hint">Welche Spiele ab welchem Alter freigeschaltet sind: <span id="agesTxt"></span>. Weil nur der Jahrgang bekannt ist, wird ein Spiel ab dem 1. Jänner nach dem Jahr freigeschaltet, in dem das Mindestalter erreicht wird.</p>
   </section>
@@ -277,8 +292,43 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
   const LIMITS=[['','Kein Limit'],[30,'30 Minuten'],[45,'45 Minuten'],[60,'1 Stunde'],[90,'1½ Stunden'],[120,'2 Stunden'],[180,'3 Stunden']];
   let FAM=null;
   async function loadFam(){try{FAM=await api('/api/konto/familie');renderFam()}catch(x){$('#fam').innerHTML=`<p class="msg bad">${esc(x.message)}</p>`}}
-  function renderFam(){const Y=new Date().getFullYear(),M=FAM.mitglieder;
-    if(!M.length){$('#fam').innerHTML='<div class="empty">Noch keine Mitglieder. Sie können bis zu 3 weitere Personen in Ihr Familien-Abo aufnehmen – derzeit richtet das der Betreiber für Sie ein.</div>';return}
+  let SHARE=null,IOPEN=false,RM=null;
+  function shareBox(sh){const txt=sh.reset?`Hallo ${sh.name}! Hier kannst du ein neues Passwort für Tonisteiner Spiele festlegen: ${sh.link}`:`Hallo ${sh.name}! Ich lade dich in mein Familien-Abo bei Tonisteiner Spiele ein (Die Erben 1980, Der Ankick, Global 1940). Hier anmelden: ${sh.link}`;
+    return `<div class="ibox" role="status"><h3>${sh.reset?`Link für ein neues Passwort für ${esc(sh.name)}`:`Einladung für ${esc(sh.name)} ist bereit`}</h3>
+      <p style="margin:0">Schicken Sie diesen Link an ${esc(sh.name)}. Er gilt bis ${dd(sh.expires)} und nur einmal.</p>
+      <div class="lnk"><code>${esc(sh.link)}</code></div>
+      <div class="lnk"><button class="btn pri" type="button" data-copy="${esc(sh.link)}">Link kopieren</button>
+      <a class="btn" href="https://wa.me/?text=${encodeURIComponent(txt)}" target="_blank" rel="noopener">Per WhatsApp</a>
+      <a class="btn" href="mailto:?subject=${encodeURIComponent(sh.reset?'Neues Passwort für Tonisteiner Spiele':'Einladung zu Tonisteiner Spiele')}&body=${encodeURIComponent(txt)}">Per E-Mail</a>
+      ${navigator.share?`<button class="btn" type="button" data-share="${esc(txt)}">Teilen …</button>`:''}<button class="btn" type="button" data-closeshare>Fertig</button></div></div>`}
+  function renderInvite(){const Y=new Date().getFullYear(),used=FAM.mitglieder.length+FAM.einladungen.length,free=FAM.max-used;
+    let h='';
+    if(SHARE)h+=shareBox(SHARE);
+    if(FAM.einladungen.length)h+=`<ul class="pend" aria-label="Offene Einladungen">${FAM.einladungen.map(i=>`<li><b>✉️ ${esc(i.name)}</b><span class="mu sm">eingeladen, noch nicht angenommen · gilt bis ${dd(i.expires)}</span><button class="btn" type="button" data-copy="${esc(i.link)}">Link kopieren</button><button class="btn warn" type="button" data-revoke="${esc(i.token)}">Zurückziehen</button></li>`).join('')}</ul>`;
+    if(IOPEN)h+=`<form class="iform" id="iform" novalidate><h3>Mitglied einladen</h3>
+      <label class="f" style="margin:0">Name<input id="iname" maxlength="40" placeholder="z. B. Lena" required></label>
+      <label class="f" style="margin:0">Jahrgang <small class="mu">(bei Kindern wichtig)</small><select id="iyear"><option value="">später eintragen (bis dahin gesperrt)</option>${Array.from({length:101},(_,i)=>Y-i).map(y=>`<option>${y}</option>`).join('')}</select></label>
+      <label class="f" style="margin:0">Tägliche Spielzeit<select id="ilimit">${LIMITS.map(([v,t])=>`<option value="${v}">${t}</option>`).join('')}</select></label>
+      <label class="sw"><input type="checkbox" id="imp" checked> Mehrspieler und Bestenliste erlaubt</label>
+      <div class="wide row"><button class="btn pri" type="submit">Einladungslink erstellen</button><button class="btn" type="button" data-icancel>Abbrechen</button><span class="msg" id="imsg" aria-live="polite" style="margin:0"></span></div></form>`;
+    else h+=`<div class="row"><button class="btn pri" type="button" id="iopen" ${free>0?'':'disabled'}>＋ Mitglied einladen</button><span class="mu sm">${free>0?`${free} von ${FAM.max} Plätzen frei`:'Alle 3 Plätze sind belegt (Mitglieder und offene Einladungen).'}</span></div>`;
+    $('#invite').innerHTML=h;
+    const f=$('#iform');if(f){$('#iname').focus();f.addEventListener('submit',async e=>{e.preventDefault();
+      try{const j=await api('/api/konto/familie/einladen',{method:'POST',body:{name:$('#iname').value,jahrgang:$('#iyear').value||null,limit:$('#ilimit').value||null,mpAus:!$('#imp').checked}});
+        SHARE=j;IOPEN=false;await loadFam()}catch(x){say($('#imsg'),x.message)}})}
+  }
+  $('#invite').addEventListener('click',async e=>{
+    if(e.target.closest('#iopen')){IOPEN=true;SHARE=null;return renderInvite()}
+    if(e.target.closest('[data-icancel]')){IOPEN=false;return renderInvite()}
+    if(e.target.closest('[data-closeshare]')){SHARE=null;return renderInvite()}
+    const r=e.target.closest('[data-revoke]');if(r){if(r.dataset.sure!=='1'){r.dataset.sure='1';r.textContent='Wirklich zurückziehen?';return}
+      try{await api(`/api/konto/familie/einladung/${r.dataset.revoke}/zurueck`,{method:'POST',body:{}})}catch(_){}SHARE=null;return loadFam()}
+  });
+  document.addEventListener('click',async e=>{const c=e.target.closest('[data-copy]');
+    if(c){try{await navigator.clipboard.writeText(c.dataset.copy);c.textContent='Kopiert ✓'}catch(_){c.textContent='Bitte Link markieren'}setTimeout(()=>c.textContent='Link kopieren',2500);return}
+    const sh=e.target.closest('[data-share]');if(sh){try{await navigator.share({text:sh.dataset.share})}catch(_){}}});
+  function renderFam(){renderInvite();const Y=new Date().getFullYear(),M=FAM.mitglieder;
+    if(!M.length){$('#fam').innerHTML=FAM.einladungen.length?'':'<div class="empty">Noch keine Mitglieder. Laden Sie bis zu 3 Personen ein: Jede bekommt einen Link und legt damit ihr eigenes Konto an.</div>';return}
     $('#fam').innerHTML=M.map(x=>{
       const games=x.games.map(g=>{const l=x.gesperrt[g];return `<span class="tag ${l?(l.grund==='limit'?'y':'a'):'g'}" title="${l?esc(lockTxt(l).replace(/<[^>]+>/g,' ')):''}">${esc(FAM.games[g])}${l?(l.grund==='alter'?` · ab ${l.ab}`:l.grund==='limit'?' · heute aus':' · Jahrgang fehlt'):''}</span>`}).join('');
       const years=`<option value="">– bitte wählen –</option>`+Array.from({length:101},(_,i)=>Y-i).map(y=>`<option ${y===x.jahrgang?'selected':''}>${y}</option>`).join('');
@@ -287,12 +337,20 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
         :`<div class="stat"><div class="v">${dur(x.heute)}</div><div class="l">heute${x.limit?` von ${x.limit} Min.`:''}</div></div><div class="stat"><div class="v">${dur(x.woche)}</div><div class="l">letzte 7 Tage</div></div>
           <div class="full">${Object.entries(x.proSpiel||{}).map(([g,s])=>`${esc(FAM.games[g]||g)}: ${dur(s)}`).join(' · ')||'In den letzten 7 Tagen nicht gespielt.'}<br>Zuletzt gespielt: ${x.zuletzt?dt(x.zuletzt):'noch nicht'}</div>`;
       return `<article class="mem" data-id="${x.id}"><div class="who"><h3>${esc(x.display)}</h3><span class="mu sm">${esc(x.username)}${x.jahrgang?` · Jahrgang ${x.jahrgang}`:''}${x.erwachsen&&x.jahrgang?' · volljährig':''}</span></div>
-        <div class="set"><label class="f">Jahrgang<select data-k="jahrgang">${years}</select></label>
+        <div class="set">${x.jahrgang?'':`<p class="msg bad" style="margin:0">Bitte den Jahrgang eintragen – bis dahin kann ${esc(x.display)} nicht spielen.</p>`}<label class="f">Jahrgang<select data-k="jahrgang">${years}</select></label>
           <label class="f">Tägliche Spielzeit (alle Spiele zusammen)<select data-k="limit">${lim}</select></label>
           <label class="sw"><input type="checkbox" data-k="mpAus" ${x.mpAus?'':'checked'}> Mehrspieler und Bestenliste erlaubt</label>
           <div class="chips">${games}</div><span class="msg" data-msg aria-live="polite" style="margin:0"></span></div>
-        <div class="play">${play}</div></article>`}).join('');
+        <div class="play">${play}</div>
+        <div class="acts">${RM===x.id?`<label class="sr" for="rmpw${x.id}" style="font-weight:600;font-size:14.5px">Zum Entfernen Ihr Passwort:</label><input type="password" id="rmpw${x.id}" autocomplete="current-password"><button class="btn warn" type="button" data-rmok="${x.id}">Aus der Familie entfernen</button><button class="btn" type="button" data-rmno>Abbrechen</button>`
+          :`<button class="btn" type="button" data-reset="${x.id}">Passwort zurücksetzen</button><button class="btn warn" type="button" data-rm="${x.id}">Aus der Familie entfernen</button>`}</div></article>`}).join('');
+    if(RM){const i=$('#rmpw'+RM);if(i)i.focus()}
   }
+  $('#fam').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.mem'),m=card&&card.querySelector('[data-msg]');
+    if(b.dataset.rm){RM=+b.dataset.rm;return renderFam()}
+    if('rmno' in b.dataset){RM=null;return renderFam()}
+    if(b.dataset.rmok){try{await api(`/api/konto/familie/${b.dataset.rmok}/entfernen`,{method:'POST',body:{password:$('#rmpw'+b.dataset.rmok).value}});RM=null;SHARE=null;await loadFam()}catch(x){say(m,x.message)}return}
+    if(b.dataset.reset){try{const j=await api(`/api/konto/familie/${b.dataset.reset}/passwort`,{method:'POST',body:{}});SHARE={...j,reset:true};renderInvite();$('#invite').scrollIntoView({behavior:'smooth',block:'center'})}catch(x){say(m,x.message)}}});
   $('#fam').addEventListener('change',async e=>{const el=e.target.closest('[data-k]');if(!el)return;const card=el.closest('.mem'),id=card.dataset.id,k=el.dataset.k,m=card.querySelector('[data-msg]');
     const body={};body[k]=k==='mpAus'?!el.checked:(el.value===''?null:+el.value);if(k==='jahrgang'&&body[k]===null)return;
     try{const j=await api('/api/konto/familie/'+id,{method:'POST',body});const i=FAM.mitglieder.findIndex(x=>String(x.id)===id);FAM.mitglieder[i]=j.mitglied;renderFam();
