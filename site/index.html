@@ -52,6 +52,16 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .pbox .kv{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 16px;font-size:16px}.pbox .kv dt{color:#6b6358}.pbox .kv dd{margin:0;font-weight:600}
 .pbox .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #e2d9c9}
 .pbox .foot small{color:#6b6358;font-size:14px}
+.fbox{max-width:560px;max-height:calc(100vh - 32px);overflow:auto}
+.fbox .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fbox input[readonly]{background:#f1ebe0;color:#4d463c;cursor:not-allowed}
+.fbox select,.fbox textarea{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1.5px solid #e2d9c9;background:#fff;color:#1d1a16;width:100%}
+.fbox select{min-height:46px}.fbox textarea{resize:vertical;min-height:130px;line-height:1.45}
+.fbox .cnt{font-size:13px;text-align:right}
+.fbox .human{background:#f6f0e4;border:1px solid #e2d9c9;border-radius:12px;padding:12px 14px;margin:0 0 14px}
+.fbox .human b{color:#1d1a16}.fbox .human input{max-width:140px}.fbox .human span{display:block;font-size:13px;color:#6b6358;margin-top:6px}
+.fbox .done{background:#e3f3e6;border:1px solid #9fd3ab;border-radius:12px;padding:16px;color:#1d1a16}
+@media(max-width:520px){.fbox .frow{grid-template-columns:1fr}}
 @media(max-width:620px){.pbox{padding:26px 20px 20px}.pbox h2{font-size:40px}.pbox .games{grid-template-columns:1fr}.pbox .kv{grid-template-columns:1fr}.pbox .kv dt{margin-top:6px}}
 </style>
 </head>
@@ -411,6 +421,12 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 </div></section>
 <section class="band"><div class="wrap"><h2>Am Lagetisch</h2><p style="max-width:66ch">Eine eigene Weltkarte mit echten Kontinentformen: gut 190 Landgebiete und 85 benannte Seezonen. Schlachten werden Runde für Runde ausgewürfelt, Verluste wählen menschliche Spieler selbst. Jeder Zug lässt sich zurücknehmen, der Spielstand wird automatisch gespeichert.</p><button class="btn pri" data-play="global">Jetzt spielen</button></div></section>
 </main>
+<section id="fehler" aria-label="Fehler melden" style="border-top: 1px solid #e2d9c9">
+<div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; text-align: center">
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#d63a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 016 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6.5 9C4.6 8.8 3 7.2 3 5.2M6 13H2M3 21c0-2.1 1.7-3.8 3.8-4M20.97 5.2c0 2-1.6 3.6-3.5 3.8M22 13h-4M17.2 17c2.1.2 3.8 1.9 3.8 4"/></svg>
+<p style="margin: 0; font-size: 19px; font-weight: 600">Fehler gefunden? Dann informieren Sie uns <button type="button" id="bugbtn" style="border: 0; background: #d63a2a; color: #fff; font: 800 17px Figtree, sans-serif; letter-spacing: .3em; padding: 9px 10px 9px 16px; border-radius: 10px; cursor: pointer; min-height: 44px; vertical-align: middle">→ HIER ←</button></p>
+</div>
+</section>
 <footer style="border-top: 1px solid #e2d9c9">
 <div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-size: 14px; color: #6b6358">
 <span>© Tonisteiner Spiele · [FIRMA, ADRESSE]</span>
@@ -421,6 +437,24 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 
 
 
+
+<div class="dlg" id="fdlg" hidden role="dialog" aria-modal="true" aria-labelledby="fdt">
+  <form class="box2 fbox" id="fform" novalidate>
+    <button class="x" type="button" id="fdx" aria-label="Schließen">×</button>
+    <h2 id="fdt">Fehler melden</h2>
+    <p>Danke, dass Sie uns helfen! Beschreiben Sie kurz, was passiert ist.</p>
+    <div class="frow">
+      <label class="fld">Benutzername<input id="fu" readonly aria-readonly="true" tabindex="-1"></label>
+      <label class="fld">Uhrzeit<input id="ft" readonly aria-readonly="true" tabindex="-1"></label>
+    </div>
+    <label class="fld">Welches Spiel?<select id="fg" required><option value="">Bitte auswählen …</option></select></label>
+    <label class="fld">Was ist geschehen?<textarea id="fx" maxlength="1000" rows="6" required placeholder="Zum Beispiel: Beim Speichern in Der Ankick kam die Meldung … Das ist passiert, nachdem ich …"></textarea><span class="cnt" id="fc">0 / 1000</span></label>
+    <label class="fld" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden">Website<input id="fw" tabindex="-1" autocomplete="off"></label>
+    <div class="human"><label class="fld" style="margin:0">Sicherheitsfrage: <b id="fq">…</b><input id="fa" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Antwort"></label><span>So stellen wir sicher, dass ein Mensch schreibt.</span></div>
+    <button class="btn pri" id="fgo" style="width:100%">Meldung senden</button>
+    <p class="lmsg" id="fmsg" role="status"></p>
+  </form>
+</div>
 <div class="dlg" id="pdlg" hidden role="dialog" aria-modal="true" aria-labelledby="pdt">
   <div class="pbox" tabindex="-1" id="pbox">
     <button class="x" type="button" id="pdx" aria-label="Schließen">×</button>
@@ -526,6 +560,7 @@ function closeLogin(){
 }
 function afterLogin(){
   const g=goAfter;closeLogin();
+  if(g==='__melden'){openReport();return}
   if(g){const x=GAMES[g];if(x&&x.url&&ME.games.includes(g))location.href=x.url;else if(x)notice(g)}
 }
 function notice(g){
@@ -620,6 +655,53 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-pclose]')||e.target.id==='pdx'||e.target.id==='pdlg')closePlan();
 });
 addEventListener('keydown',e=>{if(e.key==='Escape')closePlan()});
+
+/* Fehler melden: nur angemeldet; Benutzer und Uhrzeit fest eingetragen; Sicherheitsfrage vom Server */
+const fmtNow=t=>new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+let fTok=null,fTimer=null,fPreview=false;
+const FZIELE={erben:'Die Erben 1980',ankick:'Der Ankick',global:'Global 1940',seite:'Abo-Seite oder Anmeldung'};
+async function newQuestion(){
+  $('#fq').textContent='…';$('#fa').value='';
+  try{const j=await api('/api/meldung/frage');fTok=j.token;$('#fq').textContent=j.frage;return j}
+  catch(e){if(e.offline||e instanceof TypeError){fPreview=true;fTok=null;$('#fq').textContent='Wie viel ist 4 + 7?';return null}throw e}
+}
+async function openReport(){
+  if(!ME&&!fPreview){goAfter='__melden';openLogin('Bitte melden Sie sich an, um einen Fehler zu melden.');return}
+  if(ME&&ME.mustChange){goAfter='__melden';openPw();return}
+  const f=$('#fform');f.querySelectorAll('.done').forEach(x=>x.remove());[...f.children].forEach(x=>x.hidden=false);
+  $('#fu').value=ME?ME.username:'(Vorschau – nicht angemeldet)';
+  $('#fg').innerHTML='<option value="">Bitte auswählen …</option>'+Object.entries(FZIELE).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+  $('#fx').value='';$('#fc').textContent='0 / 1000';$('#fmsg').textContent='';$('#fw').value='';
+  const tick=()=>{$('#ft').value=fmtNow(Date.now())};tick();clearInterval(fTimer);fTimer=setInterval(tick,1000);
+  $('#fdlg').hidden=false;setTimeout(()=>$('#fg').focus(),30);
+  try{await newQuestion()}catch(e){$('#fmsg').textContent=e.message}
+}
+function closeReport(){if($('#fdlg').hidden)return;$('#fdlg').hidden=true;clearInterval(fTimer);$('#bugbtn').focus()}
+$('#bugbtn').addEventListener('click',()=>{fPreview=false;api('/api/me').then(j=>{if(j&&j.user)setMe(j.user);openReport()}).catch(e=>{if(e.offline||e instanceof TypeError)fPreview=true;openReport()})});
+$('#fdx').addEventListener('click',closeReport);
+$('#fdlg').addEventListener('click',e=>{if(e.target.id==='fdlg')closeReport()});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeReport()});
+$('#fx').addEventListener('input',()=>{$('#fc').textContent=$('#fx').value.length+' / 1000'});
+$('#fform').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('#fmsg');
+  const game=$('#fg').value,text=$('#fx').value.trim(),antwort=$('#fa').value.trim();
+  if(!game){m.textContent='Bitte das Spiel auswählen.';$('#fg').focus();return}
+  if(text.length<10){m.textContent='Bitte beschreiben Sie kurz, was geschehen ist (mindestens 10 Zeichen).';$('#fx').focus();return}
+  if(!antwort){m.textContent='Bitte die Sicherheitsfrage beantworten.';$('#fa').focus();return}
+  if(fPreview){m.textContent='Vorschau: Auf der echten Seite wird die Meldung jetzt gesendet.';return}
+  m.textContent='Wird gesendet …';$('#fgo').disabled=true;
+  try{
+    const j=await api('/api/meldungen',{method:'POST',body:{game,text,antwort,token:fTok,website:$('#fw').value}});
+    const f=$('#fform');[...f.children].forEach(x=>{if(!x.classList.contains('x')&&x.id!=='fdt')x.hidden=true});
+    const d=document.createElement('div');d.className='done';
+    d.innerHTML=`<p style="margin:0 0 6px"><b>Danke! Ihre Meldung ist angekommen.</b></p><p style="margin:0;font-size:15px">Meldung Nr. ${j.id} vom ${fmtNow(j.created)} zu „${FZIELE[game]}“. Wir kümmern uns darum.</p><button type="button" class="btn" style="margin-top:14px" id="fok">Schließen</button>`;
+    f.appendChild(d);$('#fok').addEventListener('click',closeReport);$('#fok').focus();clearInterval(fTimer);
+  }catch(err){
+    m.textContent=err.offline?'Der Server ist gerade nicht erreichbar. Bitte später noch einmal.':err.message;
+    if(/Sicherheitsfrage/.test(err.message||''))try{await newQuestion()}catch(_){}
+  }
+  $('#fgo').disabled=false;
+});
 
 api('/api/me').then(j=>{if(j&&j.user){setMe(j.user);if(j.user.mustChange)openPw()}}).catch(()=>{});
 route();

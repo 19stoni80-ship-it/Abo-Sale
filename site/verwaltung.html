@@ -48,6 +48,7 @@ label.chk input{width:18px;height:18px;accent-color:var(--acc)}
 table{width:100%;border-collapse:collapse;font-size:15px}
 th{text-align:left;font-size:13px;color:var(--mu);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
 td{padding:10px;border-bottom:1px solid #eee6d6;vertical-align:middle}
+td.txt{min-width:260px;max-width:520px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
 tr.off td{color:#a39a8c}
 .tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eee6d6;color:var(--mu);white-space:nowrap}
 .tag.a{background:#fbe1dc;color:#a52a1a}.tag.g{background:#e3f3e6;color:var(--ok)}.tag.y{background:#fff2d6;color:#8a5a00}
@@ -84,6 +85,14 @@ tr.off td{color:#a39a8c}
     <div class="scroll"><table>
       <thead><tr><th>Name</th><th>Benutzer</th><th>Status</th><th>Spiele</th><th>Zuletzt angemeldet</th><th></th></tr></thead>
       <tbody id="ulist"><tr><td colspan="6" class="mu">Wird geladen …</td></tr></tbody>
+    </table></div>
+  </div>
+
+  <div class="card" id="fehler">
+    <h2>Fehlermeldungen <span class="mu sm" id="fcnt" style="font-family:Figtree;font-weight:600"></span></h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Eingang</th><th>Von</th><th>Spiel</th><th>Was ist geschehen?</th><th>Status</th><th></th></tr></thead>
+      <tbody id="flist"><tr><td colspan="6" class="mu">Wird geladen …</td></tr></tbody>
     </table></div>
   </div>
 </main>
@@ -128,9 +137,18 @@ tr.off td{color:#a39a8c}
     try{const j=await api('/api/admin/users',{method:'POST',body:{username,display,games,admin:$('#na').checked}});pwShow('Zugang angelegt für '+(j.display||j.username),j.username,j.password);$('#nu').value='';$('#nd').value='';$('#na').checked=false;newGames();load()}
     catch(x){err.textContent=x.message}
     $('#nbtn').disabled=false});
+  // ---------- Fehlermeldungen ----------
+  let fconfirm='';
+  async function loadF(){const j=await api('/api/admin/meldungen');const Z=j.ziele||{};const rows=j.meldungen||[];
+    const neu=rows.filter(r=>r.status==='neu').length;$('#fcnt').textContent=`(${neu} neu, ${rows.length} gesamt)`;
+    $('#flist').innerHTML=rows.length?rows.map(r=>`<tr class="${r.status==='erledigt'?'off':''}"><td class="sm">${dt(r.created)}</td><td>${esc(r.username)}</td><td>${esc(Z[r.game]||r.game)}</td><td class="txt">${esc(r.text)}</td><td>${r.status==='neu'?'<span class="tag y">neu</span>':'<span class="tag g">erledigt</span>'}</td><td><div class="acts"><button class="btn sm" data-f="${r.status==='neu'?'erledigt':'offen'}" data-id="${r.id}">${r.status==='neu'?'Erledigt':'Wieder öffnen'}</button><button class="btn sm warn" data-f="delete" data-id="${r.id}">${fconfirm==='delete:'+r.id?'Endgültig löschen?':'Löschen'}</button></div></td></tr>`).join(''):'<tr><td colspan="6" class="mu">Noch keine Meldungen.</td></tr>'}
+  $('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-f]');if(!b)return;const a=b.dataset.f,id=b.dataset.id;
+    if(a==='delete'&&fconfirm!=='delete:'+id){fconfirm='delete:'+id;return loadF()}fconfirm='';
+    try{await api(`/api/admin/meldungen/${id}/${a}`,{method:'POST',body:{}})}catch(x){alertErr(x)}loadF()});
+  function alertErr(x){$('#nerr').textContent=x.message}
   $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
   newGames();
-  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load()}).catch(()=>{});
+  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF()}).catch(()=>{});
 })();
 </script>
 </body>

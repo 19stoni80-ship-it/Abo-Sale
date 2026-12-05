@@ -23,6 +23,8 @@ const MAX_BODY = 64 * 1024;
 // Spiele, für die ein Konto freigeschaltet werden kann (Schlüssel = SSO_GAME im jeweiligen Spielserver)
 const GAMES = { erben: 'Die Erben 1980', ankick: 'Der Ankick', global: 'Global 1940' };
 const DEFAULT_GAMES = 'erben,ankick,global';
+// Wofür Fehler gemeldet werden können (Spiele, die online sind, plus die Abo-Seite selbst)
+const REPORT_TARGETS = { ...GAMES, seite: 'Abo-Seite oder Anmeldung' };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 const db = new DatabaseSync(path.join(DATA_DIR, 'konten.db'));
@@ -34,6 +36,9 @@ CREATE TABLE IF NOT EXISTS users(
   pass TEXT NOT NULL, is_admin INTEGER NOT NULL DEFAULT 0, disabled INTEGER NOT NULL DEFAULT 0,
   must_change INTEGER NOT NULL DEFAULT 1, games TEXT NOT NULL DEFAULT '${DEFAULT_GAMES}',
   created INTEGER NOT NULL, last_login INTEGER);
+CREATE TABLE IF NOT EXISTS meldungen(
+  id INTEGER PRIMARY KEY, user_id INTEGER, username TEXT NOT NULL, game TEXT NOT NULL,
+  text TEXT NOT NULL, created INTEGER NOT NULL, status TEXT NOT NULL DEFAULT 'neu');
 CREATE TABLE IF NOT EXISTS sessions(
   token TEXT PRIMARY KEY, user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   created INTEGER NOT NULL, expires INTEGER NOT NULL);
@@ -104,6 +109,9 @@ const pub = u => ({ id: u.id, username: u.username, display: u.display, admin: !
 const validUser = s => typeof s === 'string' && /^[a-z0-9._-]{3,24}$/.test(s);
 const validPw = s => typeof s === 'string' && s.length >= 8 && s.length <= 200;
 
+// offene Sicherheitsfragen der Fehlermeldungen (Token -> Antwort), nur im Speicher
+const questions = new Map();
+
 // einfacher Schutz gegen Passwort-Raten
 const fails = new Map();
 const tooMany = ip => { const f = fails.get(ip); return f && f.n >= 10 && now() - f.t < 10 * 60e3; };
@@ -151,6 +159,32 @@ async function api(req, res, url) {
   }
   if (u.must_change) return send(res, 403, { error: 'Bitte zuerst ein eigenes Passwort festlegen.', mustChange: true });
 
+  // ---------- Fehler melden ----------
+  if (p === '/api/meldung/frage' && m === 'GET') {
+    const a = 2 + crypto.randomInt(8), b = 2 + crypto.randomInt(8), token = crypto.randomBytes(16).toString('base64url');
+    for (const [k, v] of questions) if (v.exp < now()) questions.delete(k);
+    questions.set(token, { ans: a + b, uid: u.id, t0: now(), exp: now() + 15 * 60e3 });
+    return send(res, 200, { token, frage: `Wie viel ist ${a} + ${b}?`, ziele: REPORT_TARGETS, zeit: now() });
+  }
+  if (p === '/api/meldungen' && m === 'POST') {
+    const b = await readBody(req);
+    if (b.website) return send(res, 200, { ok: true });            // Lockfeld ausgefüllt: still verwerfen
+    const q = questions.get(String(b.token || ''));
+    if (!q || q.uid !== u.id || q.exp < now()) return send(res, 400, { error: 'Die Sicherheitsfrage ist abgelaufen. Bitte neu laden.', neueFrage: true });
+    if (now() - q.t0 < 3000) return send(res, 400, { error: 'Das ging zu schnell. Bitte kurz prüfen und noch einmal senden.' });
+    if (+b.antwort !== q.ans) { questions.delete(String(b.token)); return send(res, 400, { error: 'Die Antwort auf die Sicherheitsfrage stimmt nicht.', neueFrage: true }); }
+    const game = String(b.game || ''), text = String(b.text || '').trim();
+    if (!REPORT_TARGETS[game]) return send(res, 400, { error: 'Bitte das Spiel auswählen.' });
+    if (text.length < 10) return send(res, 400, { error: 'Bitte beschreiben Sie kurz, was geschehen ist (mindestens 10 Zeichen).' });
+    if (text.length > 1000) return send(res, 400, { error: 'Bitte höchstens 1000 Zeichen.' });
+    const recent = db.prepare('SELECT COUNT(*) c FROM meldungen WHERE user_id=? AND created>?').get(u.id, now() - 3600e3).c;
+    if (recent >= 5) return send(res, 429, { error: 'Sie haben in der letzten Stunde schon 5 Meldungen geschickt. Bitte später wieder.' });
+    questions.delete(String(b.token));
+    const t = now();
+    const r = db.prepare('INSERT INTO meldungen(user_id,username,game,text,created) VALUES(?,?,?,?,?)').run(u.id, u.username, game, text, t);
+    return send(res, 200, { ok: true, id: Number(r.lastInsertRowid), created: t });
+  }
+
   // ---------- Verwaltung (nur Admin) ----------
   if (p.startsWith('/api/admin/')) {
     if (!u.is_admin) return send(res, 403, { error: 'Nur für den Administrator.' });
@@ -169,6 +203,17 @@ async function api(req, res, url) {
       const pw = genPassword();
       db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created) VALUES(?,?,?,?,1,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now());
       return send(res, 200, { username, display, password: pw });
+    }
+    if (p === '/api/admin/meldungen' && m === 'GET') {
+      const rows = db.prepare('SELECT id,username,game,text,created,status FROM meldungen ORDER BY status=\'neu\' DESC, created DESC LIMIT 500').all();
+      return send(res, 200, { meldungen: rows, ziele: REPORT_TARGETS });
+    }
+    const fm = p.match(/^\/api\/admin\/meldungen\/(\d+)\/(erledigt|offen|delete)$/);
+    if (fm && m === 'POST') {
+      const id = +fm[1];
+      if (fm[2] === 'delete') db.prepare('DELETE FROM meldungen WHERE id=?').run(id);
+      else db.prepare('UPDATE meldungen SET status=? WHERE id=?').run(fm[2] === 'erledigt' ? 'erledigt' : 'neu', id);
+      return send(res, 200, { ok: true });
     }
     const gm = p.match(/^\/api\/admin\/users\/(\d+)\/games$/);
     if (gm && m === 'POST') {
