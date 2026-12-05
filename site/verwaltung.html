@@ -111,6 +111,18 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
       <tbody id="flist"><tr><td colspan="6" class="mu">Wird geladen …</td></tr></tbody>
     </table></div>
   </div>
+
+  <div class="card" id="neuigkeiten">
+    <h2>Neuigkeiten</h2>
+    <p class="lead" style="margin:4px 0 14px">Erscheinen bei allen im Konto unter „Benachrichtigungen“ – z. B. ein neues Update oder eine Wartung.</p>
+    <form id="newsform" novalidate style="display:grid;gap:10px;max-width:720px">
+      <label>Titel<input type="text" id="nwt" maxlength="80" placeholder="z. B. Der Ankick: neue Saison 1981/82"></label>
+      <label>Text<textarea id="nwx" maxlength="1000" rows="3" style="display:block;width:100%;margin-top:5px;font:500 16px Figtree,sans-serif;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;resize:vertical"></textarea></label>
+      <div><button class="btn pri" type="submit">Veröffentlichen</button></div>
+      <p class="err" id="nwerr" aria-live="polite"></p>
+    </form>
+    <div class="scroll"><table><thead><tr><th>Datum</th><th>Titel</th><th>Text</th><th></th></tr></thead><tbody id="nwlist"></tbody></table></div>
+  </div>
 </main>
 <dialog class="cl" id="cldlg" aria-labelledby="clh"><div class="clbox">
   <button class="x" type="button" id="clx" aria-label="Schließen">×</button>
@@ -143,7 +155,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   function render(){
     $('#cnt').textContent='('+users.length+')';
     $('#ulist').innerHTML=users.map(u=>{const self=u.id===meId;
-      const st=[u.admin?'<span class="tag a">Admin</span>':'',u.disabled?'<span class="tag">gesperrt</span>':'<span class="tag g">aktiv</span>',u.mustChange?'<span class="tag y">Erst-Passwort</span>':''].join(' ');
+      const st=[u.admin?'<span class="tag a">Admin</span>':'',u.disabled?'<span class="tag">gesperrt</span>':'<span class="tag g">aktiv</span>',u.mustChange?'<span class="tag y">Erst-Passwort</span>':'',u.deleteRequested?`<span class="tag a" title="beantragt am ${dt(u.deleteRequested)}">Löschung beantragt</span>`:''].join(' ');
       const k=x=>x+':'+u.id;const lbl=(x,t,c)=>confirmKey===k(x)?c:t;
       const gs=Object.entries(GAMES).map(([g,n])=>`<label class="chk sm"><input type="checkbox" data-games="${u.id}" value="${esc(g)}" ${u.games.includes(g)?'checked':''}> ${esc(n)}</label>`).join('');
       return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td class="sm">${dt(u.lastLogin)}</td>
@@ -221,10 +233,19 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
     catch(_){b.textContent='Geht hier nicht – bitte herunterladen'}setTimeout(()=>b.textContent=old,2500)});
   $('#clx').addEventListener('click',()=>$('#cldlg').close());
   $('#cldlg').addEventListener('click',e=>{if(e.target.id==='cldlg')$('#cldlg').close()});
+
+  // ---------- Neuigkeiten ----------
+  let nconfirm='';
+  async function loadN(){const j=await api('/api/admin/news');const rows=j.news||[];
+    $('#nwlist').innerHTML=rows.length?rows.map(n=>`<tr><td class="sm">${dt(n.created)}</td><td><b>${esc(n.title)}</b></td><td class="txt">${esc(n.text)}</td><td><div class="acts"><button class="btn sm warn" data-n="${n.id}">${nconfirm==n.id?'Wirklich löschen?':'Löschen'}</button></div></td></tr>`).join(''):'<tr><td colspan="4" class="mu">Noch keine Neuigkeiten.</td></tr>'}
+  $('#newsform').addEventListener('submit',async e=>{e.preventDefault();$('#nwerr').textContent='';
+    try{await api('/api/admin/news',{method:'POST',body:{title:$('#nwt').value,text:$('#nwx').value}});$('#nwt').value='';$('#nwx').value='';loadN()}catch(x){$('#nwerr').textContent=x.message}});
+  $('#nwlist').addEventListener('click',async e=>{const b=e.target.closest('button[data-n]');if(!b)return;const id=b.dataset.n;
+    if(nconfirm!==id){nconfirm=id;return loadN()}nconfirm='';try{await api(`/api/admin/news/${id}/delete`,{method:'POST',body:{}})}catch(x){}loadN()});
   function alertErr(x){$('#nerr').textContent=x.message}
   $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
   newGames();
-  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF()}).catch(()=>{});
+  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF();loadN()}).catch(()=>{});
 })();
 </script>
 </body>

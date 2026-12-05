@@ -48,7 +48,16 @@ CREATE TABLE IF NOT EXISTS sessions(
   created INTEGER NOT NULL, expires INTEGER NOT NULL);
 `);
 
-try { db.exec("ALTER TABLE meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'"); } catch {}
+for (const c of ["meldungen ADD COLUMN bilder TEXT NOT NULL DEFAULT '[]'", 'meldungen ADD COLUMN updated INTEGER',
+  'meldungen ADD COLUMN user_seen INTEGER NOT NULL DEFAULT 1', 'users ADD COLUMN news_seen INTEGER NOT NULL DEFAULT 0',
+  'users ADD COLUMN delete_requested INTEGER']) { try { db.exec('ALTER TABLE ' + c); } catch {} }
+db.exec(`CREATE TABLE IF NOT EXISTS news(id INTEGER PRIMARY KEY, title TEXT NOT NULL, text TEXT NOT NULL, created INTEGER NOT NULL);`);
+// Adressen der Spiele für das Benutzerkonto (lokal zum Testen über GAME_URLS als JSON überschreibbar)
+let GAME_URLS = { erben: 'https://erben.tonisteiner.com', ankick: 'https://ankick.tonisteiner.com', global: 'https://global-1940.tonisteiner.com' };
+try { if (process.env.GAME_URLS) GAME_URLS = { ...GAME_URLS, ...JSON.parse(process.env.GAME_URLS) }; } catch {}
+// Hinweise für das Konto: erledigte eigene Meldungen, die noch nicht angesehen wurden, und neue Neuigkeiten
+const hinweise = u => db.prepare('SELECT COUNT(*) c FROM meldungen WHERE user_id=? AND user_seen=0').get(u.id).c
+  + db.prepare('SELECT COUNT(*) c FROM news WHERE created>?').get(u.news_seen || 0).c;
 const now = () => Date.now();
 const genPassword = () => {
   const a = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -111,6 +120,7 @@ function currentUser(req) {
 }
 const gameList = s => String(s || '').split(',').map(x => x.trim()).filter(x => GAMES[x]);
 const pub = u => ({ id: u.id, username: u.username, display: u.display, admin: !!u.is_admin, mustChange: !!u.must_change, games: gameList(u.games) });
+const pubPlus = u => ({ ...pub(u), hinweise: u.must_change ? 0 : hinweise(u) });
 const validUser = s => typeof s === 'string' && /^[a-z0-9._-]{3,24}$/.test(s);
 const validPw = s => typeof s === 'string' && s.length >= 8 && s.length <= 200;
 
@@ -151,7 +161,7 @@ async function api(req, res, url) {
   const u = currentUser(req);
   if (!u) return send(res, 401, { error: 'Bitte anmelden.' });
 
-  if (p === '/api/me' && m === 'GET') return send(res, 200, { user: pub(u) });
+  if (p === '/api/me' && m === 'GET') return send(res, 200, { user: url.searchParams.has('mehr') ? pubPlus(u) : pub(u) });
   if (p === '/api/password' && m === 'POST') {
     const b = await readBody(req);
     if (!checkPw(String(b.old || ''), u.pass)) return send(res, 400, { error: 'Das bisherige Passwort stimmt nicht.' });
@@ -163,6 +173,49 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
   if (u.must_change) return send(res, 403, { error: 'Bitte zuerst ein eigenes Passwort festlegen.', mustChange: true });
+
+  // ---------- Benutzerkonto ----------
+  if (p === '/api/konto' && m === 'GET') {
+    const meld = db.prepare('SELECT id,game,text,created,status,updated,user_seen seen,bilder FROM meldungen WHERE user_id=? ORDER BY created DESC LIMIT 200').all(u.id)
+      .map(r => { let n = []; try { n = JSON.parse(r.bilder); } catch {} return { id: r.id, game: r.game, text: r.text, created: r.created, status: r.status, updated: r.updated, neu: !r.seen, bilder: n }; });
+    const news = db.prepare('SELECT id,title,text,created FROM news ORDER BY created DESC LIMIT 20').all().map(n => ({ ...n, neu: n.created > (u.news_seen || 0) }));
+    const sitzungen = db.prepare('SELECT COUNT(*) c FROM sessions WHERE user_id=? AND expires>?').get(u.id, now()).c;
+    return send(res, 200, { user: { ...pubPlus(u), created: u.created, lastLogin: u.last_login, deleteRequested: u.delete_requested || null, sitzungen },
+      games: GAMES, gameUrls: GAME_URLS, ziele: REPORT_TARGETS, meldungen: meld, news });
+  }
+  if (p === '/api/konto/gelesen' && m === 'POST') {
+    db.prepare('UPDATE meldungen SET user_seen=1 WHERE user_id=?').run(u.id);
+    db.prepare('UPDATE users SET news_seen=? WHERE id=?').run(now(), u.id);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/konto/name' && m === 'POST') {
+    const b = await readBody(req), display = String(b.display || '').trim().replace(/\s+/g, ' ');
+    if (display.length < 2 || display.length > 40) return send(res, 400, { error: 'Der Anzeigename braucht 2 bis 40 Zeichen.' });
+    db.prepare('UPDATE users SET display=? WHERE id=?').run(display, u.id);
+    return send(res, 200, { ok: true, display });
+  }
+  if (p === '/api/konto/ueberall-abmelden' && m === 'POST') {
+    db.prepare('DELETE FROM sessions WHERE user_id=?').run(u.id);
+    return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
+  }
+  if (p === '/api/konto/loeschen' && m === 'POST') {
+    const b = await readBody(req);
+    if (b.zurueck) { db.prepare('UPDATE users SET delete_requested=NULL WHERE id=?').run(u.id); return send(res, 200, { ok: true, deleteRequested: null }); }
+    if (u.is_admin) return send(res, 400, { error: 'Das Admin-Konto kann hier nicht gelöscht werden.' });
+    if (!checkPw(String(b.password || ''), u.pass)) return send(res, 400, { error: 'Das Passwort stimmt nicht.' });
+    const t = now(); db.prepare('UPDATE users SET delete_requested=? WHERE id=?').run(t, u.id);
+    return send(res, 200, { ok: true, deleteRequested: t });
+  }
+  const kb = p.match(/^\/api\/konto\/bild\/(\d+)-([1-3])\.(jpg|png|webp|gif)$/);
+  if (kb && m === 'GET') { // eigene Bilder zu eigenen Meldungen
+    const r = db.prepare('SELECT bilder FROM meldungen WHERE id=? AND user_id=?').get(+kb[1], u.id);
+    const name = `${kb[1]}-${kb[2]}.${kb[3]}`;
+    let ok = false; try { ok = !!r && JSON.parse(r.bilder).includes(name); } catch {}
+    const f = path.join(IMG_DIR, name);
+    if (!ok || !fs.existsSync(f)) return send(res, 404, { error: 'Bild nicht gefunden.' });
+    res.writeHead(200, { 'Content-Type': { jpg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }[kb[3]], 'Cache-Control': 'private, no-store', ...SEC });
+    return res.end(fs.readFileSync(f));
+  }
 
   // ---------- Fehler melden ----------
   if (p === '/api/meldung/frage' && m === 'GET') {
@@ -211,7 +264,7 @@ async function api(req, res, url) {
   if (p.startsWith('/api/admin/')) {
     if (!u.is_admin) return send(res, 403, { error: 'Nur für den Administrator.' });
     if (p === '/api/admin/users' && m === 'GET') {
-      const users = db.prepare(`SELECT id,username,display,is_admin admin,disabled,must_change mustChange,games,created,last_login lastLogin
+      const users = db.prepare(`SELECT id,username,display,is_admin admin,disabled,must_change mustChange,games,created,last_login lastLogin,delete_requested deleteRequested
         FROM users ORDER BY is_admin DESC, username`).all().map(x => ({ ...x, games: gameList(x.games) }));
       return send(res, 200, { users, games: GAMES });
     }
@@ -226,6 +279,16 @@ async function api(req, res, url) {
       db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created) VALUES(?,?,?,?,1,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now());
       return send(res, 200, { username, display, password: pw });
     }
+    if (p === '/api/admin/news' && m === 'GET') return send(res, 200, { news: db.prepare('SELECT id,title,text,created FROM news ORDER BY created DESC LIMIT 100').all() });
+    if (p === '/api/admin/news' && m === 'POST') {
+      const b = await readBody(req), title = String(b.title || '').trim(), text = String(b.text || '').trim();
+      if (title.length < 3 || title.length > 80) return send(res, 400, { error: 'Titel: 3 bis 80 Zeichen.' });
+      if (text.length < 3 || text.length > 1000) return send(res, 400, { error: 'Text: 3 bis 1000 Zeichen.' });
+      const r = db.prepare('INSERT INTO news(title,text,created) VALUES(?,?,?)').run(title, text, now());
+      return send(res, 200, { ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const nm = p.match(/^\/api\/admin\/news\/(\d+)\/delete$/);
+    if (nm && m === 'POST') { db.prepare('DELETE FROM news WHERE id=?').run(+nm[1]); return send(res, 200, { ok: true }); }
     if (p === '/api/admin/meldungen' && m === 'GET') {
       const rows = db.prepare('SELECT id,username,game,text,created,status,bilder FROM meldungen ORDER BY status=\'neu\' DESC, created DESC LIMIT 500').all();
       return send(res, 200, { meldungen: rows, ziele: { ...REPORT_TARGETS, seite: 'Abo-Seite oder Anmeldung' } }); // alter Eintrag bleibt lesbar
@@ -245,7 +308,8 @@ async function api(req, res, url) {
         try { for (const n of JSON.parse(r ? r.bilder : '[]')) fs.unlinkSync(path.join(IMG_DIR, path.basename(n))); } catch {}
         db.prepare('DELETE FROM meldungen WHERE id=?').run(id);
       }
-      else db.prepare('UPDATE meldungen SET status=? WHERE id=?').run(fm[2] === 'erledigt' ? 'erledigt' : 'neu', id);
+      else { const st = fm[2] === 'erledigt' ? 'erledigt' : 'neu'; // die meldende Person sieht die Änderung im Konto als Hinweis
+        db.prepare('UPDATE meldungen SET status=?, updated=?, user_seen=CASE WHEN status<>? THEN 0 ELSE user_seen END WHERE id=?').run(st, now(), st, id); }
       return send(res, 200, { ok: true });
     }
     const gm = p.match(/^\/api\/admin\/users\/(\d+)\/games$/);
@@ -277,17 +341,18 @@ async function api(req, res, url) {
 
 // ---------- Seiten und Dateien ----------
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.webp': 'image/webp', '.pdf': 'application/pdf' };
-const PROTECTED = { '/verwaltung.html': 'admin' };
+const PROTECTED = { '/verwaltung.html': 'admin', '/konto.html': 'user' };
 const cache = new Map();
 function serveStatic(req, res, url) {
   let rel = decodeURIComponent(url.pathname);
   if (rel === '/' || rel === '') rel = '/index.html';
   if (rel === '/verwaltung') rel = '/verwaltung.html';
+  if (rel === '/konto') rel = '/konto.html';
   const need = PROTECTED[rel];
   if (need) {
     const u = currentUser(req);
     if (!u) return redirect(res, '/#anmelden');
-    if (u.must_change || !u.is_admin) return redirect(res, '/');
+    if (u.must_change || (need === 'admin' && !u.is_admin)) return redirect(res, '/');
   }
   const f = path.normalize(path.join(SITE_DIR, rel));
   if (!f.startsWith(path.normalize(SITE_DIR + path.sep)) || rel.split('/').some(s => s.startsWith('_') || s.startsWith('.'))) { res.writeHead(404, SEC); return res.end('Nicht gefunden'); }

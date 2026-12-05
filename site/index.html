@@ -88,6 +88,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 <nav style="display: flex; gap: 22px; flex: 1; flex-wrap: wrap; font-weight: 600; font-size: 15px">
 <a href="#spiele" style="text-decoration: none">Spiele</a><a href="#preise" style="text-decoration: none">Abo</a><a href="#ablauf" style="text-decoration: none">So funktioniert’s</a><a href="#fragen" style="text-decoration: none">Fragen</a>
 </nav>
+<a href="/konto" id="kontolink" hidden style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px; position: relative">Mein Konto<span id="kontobadge" hidden style="margin-left: 6px; display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #d63a2a; color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 18px"></span></a>
 <a href="/verwaltung" id="admlink" hidden style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Verwaltung</a>
 <a href="#anmelden" id="loginbtn" data-login style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Anmelden</a>
 <a href="#preise" style="text-decoration: none; font-weight: 700; font-size: 15px; background: #d63a2a; color: #fff; padding: 11px 18px; border-radius: 10px">Abo starten</a>
@@ -523,6 +524,7 @@ let ME=null,goAfter=null,oldPw='';
 function route(){
   const h=decodeURIComponent(location.hash.slice(1));
   if(h==='anmelden'){if(!ME)openLogin();return}
+  if(h==='fehler-melden'){history.replaceState(null,'',location.pathname+location.search);$('#bugbtn').click();return}
   const v=VIEWS.includes(h)?h:'start';
   document.querySelectorAll('main.view').forEach(m=>m.hidden=m.id!=='view-'+v);
   document.title=TTL[v];
@@ -545,6 +547,8 @@ function setMe(u){
   if(ME){b.textContent='Abmelden ('+(ME.display||ME.username)+')';b.setAttribute('href','#abmelden')}
   else{b.textContent='Anmelden';b.setAttribute('href','#anmelden')}
   adm.hidden=!(ME&&ME.admin&&!ME.mustChange);
+  $('#kontolink').hidden=!(ME&&!ME.mustChange);
+  const n=ME&&ME.hinweise||0,bd=$('#kontobadge');bd.hidden=!n;bd.textContent=n;$('#kontolink').setAttribute('aria-label',n?`Mein Konto, ${n} neue Hinweise`:'Mein Konto');
 }
 function step(s){$('#stLogin').hidden=s!=='login';$('#stPw').hidden=s!=='pw';$('#lmsg').textContent=''}
 function openLogin(note){
@@ -751,7 +755,7 @@ $('#fform').addEventListener('submit',async e=>{
   $('#fgo').disabled=false;
 });
 
-api('/api/me').then(j=>{if(j&&j.user){setMe(j.user);if(j.user.mustChange)openPw()}}).catch(()=>{});
+api('/api/me?mehr').then(j=>{if(j&&j.user){setMe(j.user);if(j.user.mustChange)openPw()}}).catch(()=>{});
 route();
 }
 </script>

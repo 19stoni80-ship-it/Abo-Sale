@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mein Konto – Tonisteiner Spiele</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@900&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#d63a2a;--ink:#1d1a16;--mu:#6b6358;--ln:#e2d9c9;--bg:#f4efe6;--card:#fffdf8;--ok:#2f7a4f}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth;scroll-padding-top:16px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:4px}
+h1,h2,h3{font-family:'Big Shoulders Display',sans-serif;font-weight:900;margin:0;line-height:1.05}
+.top{background:var(--ink);color:#f4efe6}
+.top .wrap{display:flex;align-items:center;gap:12px 18px;padding:14px 0;flex-wrap:wrap}
+.brand{font:900 24px/1 'Big Shoulders Display',sans-serif;color:#f4efe6;text-decoration:none}.brand b{color:var(--acc)}
+.top nav{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top .me{color:#b3a998;font-size:14.5px}
+.wrap{width:min(1100px,100% - 40px);margin:0 auto}
+main{padding:34px 0 60px}
+h1{font-size:52px;margin:0 0 6px}
+.lead{color:var(--mu);margin:0 0 18px;max-width:70ch}
+.jump{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 26px;padding:0;list-style:none}
+.jump a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:7px 14px;border:1.5px solid var(--ln);border-radius:99px;background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+.jump a:hover{border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:16px;padding:24px;margin-bottom:22px}
+.card>h2{font-size:32px;margin:0 0 4px}
+.card>.sub{color:var(--mu);margin:0 0 16px;font-size:15px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:10px;padding:9px 16px;min-height:44px;font:700 15px/1.2 Figtree,sans-serif;text-decoration:none;cursor:pointer;border:1.5px solid var(--ln);background:#fff;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.dark{background:transparent;color:#f4efe6;border-color:rgba(244,239,230,.4)}
+.btn.warn{color:var(--acc)}
+.btn[disabled]{opacity:.5;cursor:default}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:99px;padding:2px 9px;background:#eee6d6;color:var(--mu);white-space:nowrap}
+.tag.g{background:#e3f3e6;color:var(--ok)}.tag.y{background:#fff2d6;color:#8a5a00}.tag.a{background:#fbe1dc;color:#a52a1a}
+.mu{color:var(--mu)}.sm{font-size:14px}
+.badge{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:20px}
+/* Benachrichtigungen */
+.notes{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.notes li{border:1px solid var(--ln);border-radius:12px;padding:12px 14px;background:#fff;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.notes li.neu{border-color:#e9b9b0;background:#fff8f6}
+.notes .ic{grid-row:span 2;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#eee6d6;font-size:18px}
+.notes b{font-weight:700}.notes p{margin:0;color:var(--mu);font-size:15px;white-space:pre-wrap}
+/* Spiele */
+.games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.game{border:1px solid var(--ln);border-radius:14px;background:#fff;padding:18px;display:flex;flex-direction:column;gap:12px}
+.game h3{font-size:26px}
+.game.off{opacity:.6}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{background:#f6f1e7;border-radius:10px;padding:10px 12px}
+.stat .v{font:900 26px/1.1 'Big Shoulders Display',sans-serif;font-variant-numeric:tabular-nums}
+.stat .l{font-size:13px;color:var(--mu)}
+.game dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14.5px}
+.game dt{color:var(--mu)}.game dd{margin:0;text-align:right;font-weight:600}
+.game .btn{margin-top:auto}
+.hint{font-size:14px;color:var(--mu);margin:14px 0 0}
+/* Meldungen */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mu);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid #eee6d6;vertical-align:top}
+td.txt{min-width:240px;max-width:460px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14.5px}
+.thumbs{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.thumbs img{width:72px;height:54px;object-fit:cover;border-radius:8px;border:1px solid var(--ln);display:block}
+.empty{border:1.5px dashed var(--ln);border-radius:12px;padding:18px;color:var(--mu);background:#fff}
+/* Platzhalter */
+.soon{display:flex;gap:16px;align-items:flex-start;border:1.5px dashed #c9bda8;border-radius:12px;padding:18px;background:#fff}
+.soon .ic{flex:none;width:44px;height:44px;border-radius:12px;background:#f1ebe0;display:grid;place-items:center;font-size:22px}
+.soon p{margin:4px 0 0;color:var(--mu)}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.facts div{background:#f6f1e7;border-radius:10px;padding:10px 12px}.facts span{display:block;font-size:13px;color:var(--mu)}.facts b{font-size:16px}
+/* Formulare */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.box{border:1px solid var(--ln);border-radius:12px;padding:18px;background:#fff}
+.box h3{font-size:22px;margin-bottom:10px}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14.5px;margin-bottom:12px}
+label.f input{font:500 16px Figtree,sans-serif;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px;background:#fff;width:100%;min-height:44px}
+label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
+.pw{position:relative}.pw input{padding-right:48px}
+.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;cursor:pointer;color:var(--mu);border-radius:8px}
+.msg{min-height:1.4em;margin:8px 0 0;font-weight:600}.msg.ok{color:var(--ok)}.msg.bad{color:var(--acc)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.danger{border-color:#e9b9b0}
+@media (max-width:640px){#mwrap table,#mwrap tbody,#mwrap tr,#mwrap td{display:block}#mwrap thead{display:none}#mwrap tr{border:1px solid var(--ln);border-radius:12px;background:#fff;padding:10px 12px;margin-bottom:10px}#mwrap td{border:0;padding:3px 0;max-width:none;min-width:0}#mwrap td:first-child::before{content:'Nr. '}#mwrap td:first-child{font-weight:700}}
+@media (max-width:900px){.games{grid-template-columns:1fr}.two{grid-template-columns:1fr}.facts{grid-template-columns:1fr}h1{font-size:40px}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <a class="brand" href="/">Tonisteiner <b>Spiele</b></a>
+  <nav><span class="me" id="me"></span><a class="btn dark" href="/">Zur Startseite</a><a class="btn dark" href="/verwaltung" id="adm" hidden>Verwaltung</a><button class="btn dark" id="lout" type="button">Abmelden</button></nav>
+</div></header>
+<main class="wrap">
+  <h1>Mein Konto</h1>
+  <p class="lead" id="hello">Alles zu Ihren Spielen, Fehlermeldungen und Ihrem Zugang an einem Ort.</p>
+  <ul class="jump">
+    <li><a href="#benachrichtigungen">Benachrichtigungen <span class="badge" id="nb" hidden></span></a></li>
+    <li><a href="#spiele">Meine Spiele</a></li>
+    <li><a href="#meldungen">Fehlermeldungen</a></li>
+    <li><a href="#abo">Abo</a></li>
+    <li><a href="#rechnungen">Rechnungen</a></li>
+    <li><a href="#profil">Profil &amp; Sicherheit</a></li>
+    <li><a href="#daten">Daten &amp; Konto</a></li>
+  </ul>
+
+  <section class="card" id="benachrichtigungen" aria-labelledby="h-b">
+    <h2 id="h-b">Benachrichtigungen</h2>
+    <p class="sub">Erledigte Fehlermeldungen und Neuigkeiten zu den Spielen.</p>
+    <ul class="notes" id="notes"><li class="mu">Wird geladen …</li></ul>
+  </section>
+
+  <section class="card" id="spiele" aria-labelledby="h-s">
+    <h2 id="h-s">Meine Spiele</h2>
+    <p class="sub">Spielzeit und Spielstände je Spiel. Gezählt wird nur, solange das Spiel sichtbar ist und bedient wird.</p>
+    <div class="games" id="games"></div>
+    <p class="hint">Spielstände werden 6 Monate aufbewahrt und danach unwiderruflich gelöscht. Die Spielzeit wird seit Dezember 2026 gemessen.</p>
+  </section>
+
+  <section class="card" id="meldungen" aria-labelledby="h-m">
+    <h2 id="h-m">Meine Fehlermeldungen</h2>
+    <p class="sub">Alle Fehler, die Sie gemeldet haben, und wie weit wir damit sind.</p>
+    <div id="mwrap"></div>
+    <div class="row" style="margin-top:14px"><a class="btn" href="/#fehler-melden">Neuen Fehler melden</a></div>
+  </section>
+
+  <section class="card" id="abo" aria-labelledby="h-a">
+    <h2 id="h-a">Mein Abo</h2>
+    <p class="sub">Ihr Zugang und seine Laufzeit.</p>
+    <div class="facts"><div><span>Zugang</span><b id="aStatus">–</b></div><div><span>Freigeschaltet seit</span><b id="aSince">–</b></div><div><span>Freigeschaltete Spiele</span><b id="aGames">–</b></div></div>
+    <div class="soon"><div class="ic" aria-hidden="true">📅</div><div><b>Abo-Laufzeit kommt mit dem Bezahlsystem</b><p>Sobald die Abos starten, sehen Sie hier Ihr Abo, die Laufzeit, die nächste Verlängerung und können es verwalten oder kündigen.</p></div></div>
+  </section>
+
+  <section class="card" id="rechnungen" aria-labelledby="h-r">
+    <h2 id="h-r">Rechnungen</h2>
+    <p class="sub">Alle Rechnungen zum Herunterladen.</p>
+    <div class="soon"><div class="ic" aria-hidden="true">🧾</div><div><b>Noch keine Rechnungen</b><p>Mit dem Start des Bezahlsystems finden Sie hier jede Rechnung als PDF zum Herunterladen.</p></div></div>
+  </section>
+
+  <section class="card" id="profil" aria-labelledby="h-p">
+    <h2 id="h-p">Profil &amp; Sicherheit</h2>
+    <p class="sub">Ihr Name in den Spielen, Ihr Passwort und wo Sie angemeldet sind.</p>
+    <div class="two">
+      <form class="box" id="nform" novalidate>
+        <h3>Profil</h3>
+        <label class="f">Benutzername<input id="pu" readonly aria-readonly="true"></label>
+        <label class="f">Anzeigename<input id="pd" maxlength="40" autocomplete="nickname" required></label>
+        <button class="btn pri" type="submit">Anzeigename speichern</button>
+        <p class="msg" id="nmsg" aria-live="polite"></p>
+        <p class="mu sm" style="margin:6px 0 0">Mitglied seit <b id="pSince">–</b> · Letzte Anmeldung <b id="pLast">–</b></p>
+      </form>
+      <form class="box" id="pform" novalidate>
+        <h3>Passwort ändern</h3>
+        <input type="text" autocomplete="username" id="pwuser" hidden>
+        <label class="f">Bisheriges Passwort<span class="pw"><input type="password" id="po" autocomplete="current-password" required><button type="button" data-eye="po" aria-label="Passwort anzeigen">👁</button></span></label>
+        <label class="f">Neues Passwort (mindestens 8 Zeichen)<span class="pw"><input type="password" id="pn" autocomplete="new-password" minlength="8" required><button type="button" data-eye="pn" aria-label="Passwort anzeigen">👁</button></span></label>
+        <label class="f">Neues Passwort wiederholen<span class="pw"><input type="password" id="pn2" autocomplete="new-password" minlength="8" required><button type="button" data-eye="pn2" aria-label="Passwort anzeigen">👁</button></span></label>
+        <button class="btn pri" type="submit">Passwort ändern</button>
+        <p class="msg" id="pmsg" aria-live="polite"></p>
+      </form>
+    </div>
+    <div class="box" style="margin-top:22px">
+      <h3>Angemeldete Geräte</h3>
+      <p style="margin:0 0 12px">Sie sind derzeit auf <b id="sCount">–</b> angemeldet. Wenn Sie ein Gerät nicht mehr benutzen oder Ihr Passwort jemand anderer kennen könnte, melden Sie sich überall ab.</p>
+      <div class="row"><button class="btn warn" type="button" id="everywhere">Auf allen Geräten abmelden</button><span class="msg" id="emsg" aria-live="polite" style="margin:0"></span></div>
+    </div>
+  </section>
+
+  <section class="card" id="daten" aria-labelledby="h-d">
+    <h2 id="h-d">Daten &amp; Konto</h2>
+    <p class="sub">Ihre gespeicherten Daten und das Löschen des Kontos.</p>
+    <div class="two">
+      <div class="box">
+        <h3>Meine Daten herunterladen</h3>
+        <p style="margin:0 0 12px">Eine Datei mit allem, was wir zu Ihrem Konto speichern: Profil, Fehlermeldungen, Spielzeit und Übersicht der Spielstände.</p>
+        <button class="btn" type="button" id="export">Daten herunterladen (JSON)</button>
+        <p class="msg" id="xmsg" aria-live="polite"></p>
+      </div>
+      <form class="box danger" id="dform" novalidate>
+        <h3>Konto löschen</h3>
+        <div id="dreq">
+          <p style="margin:0 0 12px">Beantragen Sie hier das Löschen Ihres Kontos. Dabei werden Ihr Zugang und alle Spielstände in allen Spielen unwiderruflich gelöscht. Bis wir den Antrag bearbeitet haben, können Sie ihn zurückziehen.</p>
+          <label class="f">Zur Bestätigung Ihr Passwort<span class="pw"><input type="password" id="dp" autocomplete="current-password"><button type="button" data-eye="dp" aria-label="Passwort anzeigen">👁</button></span></label>
+          <button class="btn warn" type="submit" id="dgo">Löschung beantragen</button>
+        </div>
+        <div id="ddone" hidden>
+          <p style="margin:0 0 12px"><span class="tag a">Löschung beantragt</span> am <b id="dwhen"></b>. Wir bearbeiten den Antrag zeitnah. Bis dahin können Sie weiterspielen oder den Antrag zurückziehen.</p>
+          <button class="btn" type="button" id="dback">Antrag zurückziehen</button>
+        </div>
+        <p class="msg" id="dmsg" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+</main>
+<script>
+(function(){
+  const $=s=>document.querySelector(s);
+  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const dt=t=>t?new Date(t).toLocaleString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'}):'–';
+  const dd=t=>t?new Date(t).toLocaleDateString('de-AT',{day:'2-digit',month:'2-digit',year:'numeric'}):'–';
+  const dur=s=>{s=Math.round(s||0);if(s<60)return s?'< 1 Min.':'0 Min.';const h=Math.floor(s/3600),m=Math.round(s%3600/60);return h?`${h} Std. ${m} Min.`:`${m} Min.`};
+  let K=null,GD={};
+  async function api(path,opt){opt=opt||{};
+    const r=await fetch(path,{method:opt.method||'GET',credentials:'same-origin',headers:opt.body?{'Content-Type':'application/json'}:{},body:opt.body?JSON.stringify(opt.body):undefined});
+    let j={};try{j=await r.json()}catch(_){}
+    if(r.status===401){location.href='/#anmelden';throw new Error('abgemeldet')}
+    if(!r.ok)throw new Error(j.error||'Der Server ist gerade nicht erreichbar.');return j}
+  const say=(el,t,ok)=>{el.textContent=t;el.className='msg '+(ok?'ok':'bad')};
+
+  /* Benachrichtigungen */
+  function renderNotes(){const items=[];
+    K.meldungen.filter(m=>m.neu).forEach(m=>items.push({t:m.updated||m.created,neu:true,ic:m.status==='erledigt'?'✅':'🔄',
+      h:m.status==='erledigt'?`Ihre Fehlermeldung Nr. ${m.id} ist erledigt`:`Ihre Fehlermeldung Nr. ${m.id} ist wieder offen`,
+      p:`${K.ziele[m.game]||m.game} · gemeldet am ${dd(m.created)}`}));
+    K.news.forEach(n=>items.push({t:n.created,neu:n.neu,ic:'📣',h:n.title,p:n.text}));
+    items.sort((a,b)=>b.t-a.t);
+    const cnt=items.filter(i=>i.neu).length;$('#nb').hidden=!cnt;$('#nb').textContent=cnt;
+    $('#notes').innerHTML=items.length?items.slice(0,15).map(i=>`<li class="${i.neu?'neu':''}"><span class="ic" aria-hidden="true">${i.ic}</span><span><b>${esc(i.h)}</b> ${i.neu?'<span class="tag a">neu</span>':''} <span class="mu sm">${dd(i.t)}</span></span><p>${esc(i.p)}</p></li>`).join(''):'<li class="empty" style="display:block">Keine Benachrichtigungen. Sobald eine Ihrer Meldungen erledigt ist oder es Neuigkeiten gibt, steht es hier.</li>';
+    if(cnt)api('/api/konto/gelesen',{method:'POST',body:{}}).catch(()=>{}); // beim nächsten Besuch nicht mehr neu
+  }
+
+  /* Spiele: Spielzeit und Spielstände kommen direkt vom jeweiligen Spiel */
+  function renderGames(){
+    $('#games').innerHTML=Object.entries(K.games).map(([g,n])=>{const on=K.user.games.includes(g),d=GD[g];
+      let body;
+      if(!on)body='<p class="mu sm" style="margin:0">Für Ihr Konto nicht freigeschaltet.</p>';
+      else if(d===undefined)body='<p class="mu sm" style="margin:0">Wird geladen …</p>';
+      else if(d===null)body='<p class="mu sm" style="margin:0">Die Daten dieses Spiels sind gerade nicht abrufbar. Bitte später noch einmal.</p>';
+      else{const z=d.spielzeit,s=d.spielstaende;
+        body=`<div class="stats"><div class="stat"><div class="v">${dur(z.gesamt)}</div><div class="l">Spielzeit gesamt</div></div><div class="stat"><div class="v">${dur(z.tage30)}</div><div class="l">letzte 30 Tage</div></div></div>
+        <dl><dt>Zuletzt gespielt</dt><dd>${z.zuletzt?dt(z.zuletzt):'noch nicht'}</dd><dt>Spielstände</dt><dd>${s.belegt} von ${s.max}${s.autosave?' + automatisch':''}</dd><dt>Zuletzt gespeichert</dt><dd>${s.zuletzt?dt(s.zuletzt):'–'}</dd></dl>`}
+      return `<article class="game ${on?'':'off'}"><h3>${esc(n)}</h3>${body}${on?`<a class="btn pri" href="${esc(K.gameUrls[g])}/">Spielen</a>`:''}</article>`}).join('');
+  }
+  async function loadGames(){
+    await Promise.all(K.user.games.map(async g=>{
+      try{const r=await fetch(K.gameUrls[g]+'/api/konto',{credentials:'include'});GD[g]=r.ok?await r.json():null}catch(_){GD[g]=null}
+      renderGames()}));
+  }
+
+  /* Fehlermeldungen */
+  function renderMeld(){const rows=K.meldungen;
+    if(!rows.length){$('#mwrap').innerHTML='<div class="empty">Sie haben noch keine Fehler gemeldet. Danke, dass Sie mithelfen, wenn Ihnen einer auffällt!</div>';return}
+    $('#mwrap').innerHTML=`<div class="scroll"><table><thead><tr><th>Nr.</th><th>Gemeldet am</th><th>Spiel</th><th>Was ist geschehen?</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr>
+      <td>${r.id}</td><td class="sm">${dt(r.created)}</td><td>${esc(K.ziele[r.game]||r.game)}</td>
+      <td class="txt">${esc(r.text)}${r.bilder.length?`<div class="thumbs">${r.bilder.map((n,i)=>`<a href="/api/konto/bild/${encodeURIComponent(n)}" target="_blank" rel="noopener"><img src="/api/konto/bild/${encodeURIComponent(n)}" alt="Bild ${i+1} zur Meldung ${r.id}" loading="lazy"></a>`).join('')}</div>`:''}</td>
+      <td>${r.status==='erledigt'?`<span class="tag g">Erledigt</span><div class="mu sm">${dd(r.updated)}</div>`:'<span class="tag y">In Bearbeitung</span>'}</td></tr>`).join('')}</tbody></table></div>`;
+  }
+
+  function render(){const u=K.user;
+    $('#me').textContent='Angemeldet als '+(u.display||u.username);$('#adm').hidden=!u.admin;
+    $('#hello').textContent=`Hallo ${u.display||u.username}! Alles zu Ihren Spielen, Fehlermeldungen und Ihrem Zugang an einem Ort.`;
+    $('#aStatus').textContent='aktiv';$('#aSince').textContent=dd(u.created);$('#aGames').textContent=u.games.map(g=>K.games[g]).join(', ')||'keine';
+    $('#pu').value=u.username;$('#pwuser').value=u.username;$('#pd').value=u.display||'';$('#pSince').textContent=dd(u.created);$('#pLast').textContent=dt(u.lastLogin);
+    $('#sCount').textContent=u.sitzungen===1?'1 Gerät':`${u.sitzungen} Geräten`;
+    $('#ddone').hidden=!u.deleteRequested;$('#dreq').hidden=!!u.deleteRequested;$('#dwhen').textContent=dt(u.deleteRequested);
+    if(u.admin){$('#dreq').innerHTML='<p class="mu" style="margin:0">Das Admin-Konto kann nicht über diese Seite gelöscht werden.</p>'}
+    renderNotes();renderGames();renderMeld();
+  }
+
+  /* Profil */
+  $('#nform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#nmsg');
+    try{const j=await api('/api/konto/name',{method:'POST',body:{display:$('#pd').value}});K.user.display=j.display;$('#me').textContent='Angemeldet als '+j.display;say(m,'Gespeichert.',true)}catch(x){say(m,x.message)}});
+  $('#pform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#pmsg'),o=$('#po').value,n=$('#pn').value;
+    if(n.length<8)return say(m,'Das neue Passwort braucht mindestens 8 Zeichen.');
+    if(n!==$('#pn2').value)return say(m,'Die beiden neuen Passwörter stimmen nicht überein.');
+    try{await api('/api/password',{method:'POST',body:{old:o,new:n}});['#po','#pn','#pn2'].forEach(s=>$(s).value='');say(m,'Passwort geändert. Es gilt ab sofort für alle Spiele; andere Geräte wurden abgemeldet.',true);K.user.sitzungen=1;$('#sCount').textContent='1 Gerät'}catch(x){say(m,x.message)}});
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-eye]');if(!b)return;const i=document.getElementById(b.dataset.eye),show=i.type==='password';
+    i.type=show?'text':'password';b.setAttribute('aria-label',show?'Passwort verbergen':'Passwort anzeigen');b.textContent=show?'🙈':'👁'});
+  let sure=false;
+  $('#everywhere').addEventListener('click',async()=>{const b=$('#everywhere');
+    if(!sure){sure=true;b.textContent='Wirklich überall abmelden?';setTimeout(()=>{sure=false;b.textContent='Auf allen Geräten abmelden'},5000);return}
+    try{await api('/api/konto/ueberall-abmelden',{method:'POST',body:{}});location.href='/'}catch(x){say($('#emsg'),x.message)}});
+
+  /* Daten */
+  $('#export').addEventListener('click',async()=>{const m=$('#xmsg');
+    try{const k=await api('/api/konto');const spiele={};
+      for(const g of k.user.games){const d=GD[g];spiele[k.games[g]]=d?{spielzeit_sekunden_gesamt:d.spielzeit.gesamt,spielzeit_sekunden_30_tage:d.spielzeit.tage30,zuletzt_gespielt:d.spielzeit.zuletzt&&new Date(d.spielzeit.zuletzt).toISOString(),spielstaende:d.spielstaende}:'nicht abrufbar'}
+      const out={erstellt:new Date().toISOString(),konto:{benutzername:k.user.username,anzeigename:k.user.display,mitglied_seit:new Date(k.user.created).toISOString(),letzte_anmeldung:k.user.lastLogin&&new Date(k.user.lastLogin).toISOString(),freigeschaltete_spiele:k.user.games.map(g=>k.games[g]),loeschung_beantragt:k.user.deleteRequested&&new Date(k.user.deleteRequested).toISOString()},
+        fehlermeldungen:k.meldungen.map(r=>({nr:r.id,spiel:k.ziele[r.game]||r.game,gemeldet:new Date(r.created).toISOString(),status:r.status,text:r.text,bilder:r.bilder.length})),spiele};
+      const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(out,null,2)],{type:'application/json'}));a.download=`tonisteiner-konto-${k.user.username}.json`;document.body.appendChild(a);a.click();a.remove();
+      say(m,'Die Datei wurde heruntergeladen.',true)}catch(x){say(m,x.message)}});
+  $('#dform').addEventListener('submit',async e=>{e.preventDefault();const m=$('#dmsg');
+    if(!$('#dp').value)return say(m,'Bitte zur Bestätigung Ihr Passwort eingeben.');
+    try{const j=await api('/api/konto/loeschen',{method:'POST',body:{password:$('#dp').value}});$('#dp').value='';K.user.deleteRequested=j.deleteRequested;render();say(m,'Ihr Antrag ist eingegangen.',true)}catch(x){say(m,x.message)}});
+  $('#dback').addEventListener('click',async()=>{const m=$('#dmsg');
+    try{await api('/api/konto/loeschen',{method:'POST',body:{zurueck:true}});K.user.deleteRequested=null;render();say(m,'Antrag zurückgezogen. Ihr Konto bleibt bestehen.',true)}catch(x){say(m,x.message)}});
+  $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
+
+  api('/api/konto').then(k=>{K=k;render();loadGames()}).catch(x=>{if(x.message!=='abgemeldet')$('#hello').textContent=x.message});
+})();
+</script>
+</body>
+</html>
