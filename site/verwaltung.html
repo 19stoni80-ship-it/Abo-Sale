@@ -68,7 +68,9 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
 .clpic{border:1px solid var(--ln);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
 .clpic img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:#f1ebe0}
 .clpic .clrow{padding:8px;justify-content:center}
-.ok{color:var(--ok);font-weight:700}
+.ok{color:var(--ok);font-weight:700}.bad{color:var(--acc);font-weight:700}
+.cldir{margin-top:14px;background:#eef8f0;border:1.5px solid #9fd3ab;border-radius:12px;padding:14px 16px}
+.cldir code{white-space:nowrap;font-size:14px;background:#fff;border:1px solid #cfe6d4;border-radius:6px;padding:1px 6px}
 @media (max-width:760px){form.new{grid-template-columns:1fr}h1{font-size:38px}}
 </style>
 </head>
@@ -113,10 +115,14 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
 <dialog class="cl" id="cldlg" aria-labelledby="clh"><div class="clbox">
   <button class="x" type="button" id="clx" aria-label="Schließen">×</button>
   <h2 id="clh">An Claude schicken</h2>
-  <p class="mu" style="margin:0">Die Verwaltung kann nicht selbst in den Claude-Chat schreiben – mit Kopieren und Einfügen geht es aber schnell:</p>
-  <ol><li><b>Text kopieren</b> und im Claude-Chat mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen.</li><li>Jedes Bild mit <b>Bild kopieren</b> holen und ebenfalls einfügen (oder herunterladen und in den Chat ziehen).</li><li>Absenden.</li></ol>
+  <div class="cldir">
+    <p style="margin:0 0 10px"><b>Direkt an Claude:</b> Die Meldung samt Bildern wird in den Ordner <code>Claude-Meldungen</code> auf deinem Desktop gelegt. Claude liest diesen Ordner direkt – im Chat genügt dann <b id="clsay">„Meldung 1“</b>.</p>
+    <div class="clrow"><button class="btn pri" type="button" id="clsave">An Claude übergeben</button><span id="clsmsg" aria-live="polite"></span></div>
+    <p class="mu sm" id="clfirst" style="margin:8px 0 0">Beim ersten Mal fragt der Browser nach dem Ordner: auf dem Desktop einen Ordner <b>Claude-Meldungen</b> anlegen, auswählen und Zugriff erlauben. Danach geht es mit einem Klick.</p>
+  </div>
+  <p class="mu" style="margin:18px 0 8px"><b>Oder von Hand:</b> Text kopieren und im Chat einfügen, dann die Bilder einzeln kopieren und einfügen.</p>
   <pre id="cltext"></pre>
-  <div class="clrow"><button class="btn pri" type="button" id="clcopy">Text kopieren</button><span id="clmsg" aria-live="polite"></span></div>
+  <div class="clrow"><button class="btn" type="button" id="clcopy">Text kopieren</button><span id="clmsg" aria-live="polite"></span></div>
   <div class="clpics" id="clpics"></div>
 </div></dialog>
 <script>
@@ -183,7 +189,28 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   async function toPng(url){const blob=await (await fetch(url,{credentials:'same-origin'})).blob();if(blob.type==='image/png')return blob;
     const bmp=await createImageBitmap(blob);const c=document.createElement('canvas');c.width=bmp.width;c.height=bmp.height;c.getContext('2d').drawImage(bmp,0,0);
     return await new Promise(ok=>c.toBlob(ok,'image/png'))}
-  function openClaude(r){if(!r)return;const t=claudeText(r);$('#cltext').textContent=t;$('#clmsg').textContent='';
+
+  /* Direkt an Claude: Meldung in den Ordner Claude-Meldungen auf dem Desktop schreiben (Chrome/Edge) */
+  const idb=(mode,fn)=>new Promise((ok,fail)=>{const o=indexedDB.open('tonisteiner-verwaltung',1);o.onupgradeneeded=()=>o.result.createObjectStore('kv');
+    o.onerror=()=>fail(o.error);o.onsuccess=()=>{const t=o.result.transaction('kv',mode);const r=fn(t.objectStore('kv'));t.oncomplete=()=>ok(r&&r.result);t.onerror=()=>fail(t.error)}});
+  async function claudeDir(){let d=null;try{d=await idb('readonly',s=>s.get('claudeDir'))}catch(_){}
+    if(d){const q=await d.queryPermission({mode:'readwrite'});if(q==='granted'||(await d.requestPermission({mode:'readwrite'}))==='granted')return d}
+    d=await window.showDirectoryPicker({id:'claude-meldungen',mode:'readwrite',startIn:'desktop'});
+    try{await idb('readwrite',s=>s.put(d,'claudeDir'))}catch(_){}return d}
+  async function writeFile(dir,name,data){const f=await dir.getFileHandle(name,{create:true});const w=await f.createWritable();await w.write(data);await w.close()}
+  async function saveForClaude(r){const m=$('#clsmsg');m.className='';
+    if(!window.showDirectoryPicker){m.className='bad';m.textContent='Das geht nur in Chrome oder Edge – bitte dort öffnen oder unten von Hand kopieren.';return}
+    m.textContent='Wird abgelegt …';
+    try{const root=await claudeDir();const dir=await root.getDirectoryHandle('meldung-'+r.id,{create:true});
+      const b=pics(r);let i=0;
+      for(const n of b){i++;const blob=await (await fetch('/api/admin/meldungen/bild/'+encodeURIComponent(n),{credentials:'same-origin'})).blob();
+        await writeFile(dir,`bild-${i}.${n.split('.').pop()}`,blob)}
+      await writeFile(dir,'meldung.md',claudeText(r).replace('(hänge ich an)','(liegen hier im Ordner als bild-1, bild-2 …)')+'\n');
+      $('#clfirst').hidden=true;
+      m.className='ok';m.textContent=`Abgelegt in ${root.name}/meldung-${r.id} – jetzt im Chat „Meldung ${r.id}“ schreiben.`}
+    catch(x){if(x&&x.name==='AbortError'){m.textContent='Abgebrochen.';return}m.className='bad';m.textContent='Ablegen hat nicht geklappt: '+(x&&x.message||x)}}
+  function openClaude(r){if(!r)return;const t=claudeText(r);$('#cltext').textContent=t;$('#clmsg').textContent='';$('#clsmsg').textContent='';$('#clsay').textContent=`„Meldung ${r.id}“`;
+    $('#clsave').onclick=()=>saveForClaude(r);
     $('#clh').textContent=`Meldung Nr. ${r.id} an Claude schicken`;
     $('#clcopy').onclick=async()=>{await copyText(t);flash($('#clmsg'),'Text kopiert – jetzt im Chat einfügen.')};
     $('#clpics').innerHTML=pics(r).map((n,i)=>{const u='/api/admin/meldungen/bild/'+encodeURIComponent(n);

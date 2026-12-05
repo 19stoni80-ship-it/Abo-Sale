@@ -6,3 +6,4 @@
 - **Regel:** Vor einem Push immer zuerst Thomas fragen.
 - Keine Schlüssel, Passwörter, Server-Adressen oder `.env`-Dateien ins Repository (es ist öffentlich).
 - Server-Regeln: nur dieser Server; keine Firewall-/SSH-/Benutzer-Änderungen ohne Rückfrage; vor dem Löschen von Containern, Volumes oder Daten fragen. Die Erben und Der Ankick laufen auf demselben Server – dort nur über deren eigene Repositories ändern.
+- Fehlermeldungen an Claude: In der Verwaltung legt „An Claude“ → „An Claude übergeben“ die Meldung in `~/Desktop/Claude-Meldungen/meldung-<Nr>/` ab (`meldung.md` + `bild-1…3`). Schreibt Thomas im Chat „Meldung <Nr>“, diesen Ordner über die Geräte-Verbindung lesen, Bilder ansehen und im passenden Spiel-Repository nach der Ursache suchen.
