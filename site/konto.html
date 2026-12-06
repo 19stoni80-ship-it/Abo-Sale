@@ -149,7 +149,7 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
     <p class="sub">Spielzeit und Spielstände je Spiel. Gezählt wird nur, solange das Spiel sichtbar ist und bedient wird.</p>
     <div class="lim" id="mylimit" hidden></div>
     <div class="games" id="games"></div>
-    <p class="hint">Spielstände werden 6 Monate aufbewahrt und danach unwiderruflich gelöscht. Die Spielzeit wird seit Dezember 2026 gemessen.</p>
+    <p class="hint">Endet Ihr Zugang zu einem Spiel, bleiben Ihre Spielstände dort noch 6 Monate gespeichert und werden danach unwiderruflich gelöscht. Die Spielzeit wird seit Dezember 2026 gemessen.</p>
   </section>
 
   <section class="card" id="familie" aria-labelledby="h-f" hidden>
@@ -257,6 +257,8 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
       h:m.status==='erledigt'?`Ihre Fehlermeldung Nr. ${m.id} ist erledigt`:`Ihre Fehlermeldung Nr. ${m.id} ist wieder offen`,
       p:`${K.ziele[m.game]||m.game} · gemeldet am ${dd(m.created)}`}));
     K.news.forEach(n=>items.push({t:n.created,neu:n.neu,ic:'📣',h:n.title,p:n.text}));
+    (K.user.loeschung||[]).filter(l=>!l.geloescht&&l.am&&l.am-Date.now()<30*864e5).forEach(l=>items.push({t:Date.now(),neu:true,ic:'⚠️',
+      h:`Ihre Spielstände in ${K.games[l.game]} werden am ${dd(l.am)} gelöscht`,p:`Ihr Zugang zu ${K.games[l.game]} ist seit ${dd(l.ended)} beendet. Mit einem neuen Zugang bis dahin bleiben alle Spielstände erhalten.`}));
     items.sort((a,b)=>b.t-a.t);
     const cnt=items.filter(i=>i.neu).length;$('#nb').hidden=!cnt;$('#nb').textContent=cnt;
     $('#notes').innerHTML=items.length?items.slice(0,15).map(i=>`<li class="${i.neu?'neu':''}"><span class="ic" aria-hidden="true">${i.ic}</span><span><b>${esc(i.h)}</b> ${i.neu?'<span class="tag a">neu</span>':''} <span class="mu sm">${dd(i.t)}</span></span><p>${esc(i.p)}</p></li>`).join(''):'<li class="empty" style="display:block">Keine Benachrichtigungen. Sobald eine Ihrer Meldungen erledigt ist oder es Neuigkeiten gibt, steht es hier.</li>';
@@ -267,7 +269,10 @@ label.f input[readonly]{background:#f1ebe0;color:var(--mu)}
   function renderGames(){
     $('#games').innerHTML=Object.entries(K.games).map(([g,n])=>{const on=K.user.granted.includes(g),lk=K.user.gesperrt[g],d=GD[g];
       let body;
-      if(!on)body='<p class="mu sm" style="margin:0">Für Ihr Konto nicht freigeschaltet.</p>';
+      const ls=(K.user.loeschung||[]).find(x=>x.game===g);
+      if(!on)body=ls?(ls.geloescht?`<div class="lock"><b>🗑 Spielstände gelöscht</b>am ${dd(ls.geloescht)} – kein Zugang seit ${dd(ls.ended)}.</div>`
+        :`<div class="lock"><b>⏳ Kein Zugang seit ${dd(ls.ended)}</b>Ihre Spielstände bleiben bis ${dd(ls.am)} gespeichert und werden danach gelöscht.</div>`)
+        :'<p class="mu sm" style="margin:0">Für Ihr Konto nicht freigeschaltet.</p>';
       else if(lk&&lk.grund!=='limit')body=`<div class="lock">${lockTxt(lk)}</div>`;
       else if(d===undefined)body='<p class="mu sm" style="margin:0">Wird geladen …</p>';
       else if(d===null)body='<p class="mu sm" style="margin:0">Die Daten dieses Spiels sind gerade nicht abrufbar. Bitte später noch einmal.</p>';

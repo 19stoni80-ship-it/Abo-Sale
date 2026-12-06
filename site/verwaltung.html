@@ -119,6 +119,12 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
     </table></div>
   </div>
 
+  <div class="card" id="loeschungen">
+    <h2>Löschungen</h2>
+    <p class="lead" style="margin:4px 0 14px">Spielstände werden 6 Monate nach Ende des Zugangs gelöscht (Spiel abgewählt, Zugang gesperrt, aus der Familie entfernt), bei gelöschten Konten in der nächsten Nacht. Die Spiele räumen jede Nacht um 3 Uhr auf.</p>
+    <div class="scroll"><table><thead><tr><th>Benutzer</th><th>Spiel</th><th>Kein Zugang seit</th><th>Löschung</th></tr></thead><tbody id="llist"><tr><td colspan="4" class="mu">Wird geladen …</td></tr></tbody></table></div>
+  </div>
+
   <div class="card" id="neuigkeiten">
     <h2>Neuigkeiten</h2>
     <p class="lead" style="margin:4px 0 14px">Erscheinen bei allen im Konto unter „Benachrichtigungen“ – z. B. ein neues Update oder eine Wartung.</p>
@@ -174,7 +180,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
       return `<tr class="${u.disabled?'off':''}"><td><b>${esc(u.display)}</b>${self?' <span class="mu sm">(du)</span>':''}</td><td>${esc(u.username)}</td><td>${st}</td><td><div class="games">${gs}</div></td><td>${fam}</td><td class="sm">${dt(u.lastLogin)}</td>
       <td><div class="acts"><button class="btn sm" data-act="reset" data-id="${u.id}">${lbl('reset','Passwort zurücksetzen','Wirklich zurücksetzen?')}</button>${self?'':`<button class="btn sm" data-act="toggle" data-id="${u.id}">${u.disabled?'Entsperren':lbl('toggle','Sperren','Wirklich sperren?')}</button><button class="btn sm" data-act="admin" data-id="${u.id}">${u.admin?lbl('admin','Admin entziehen','Wirklich entziehen?'):lbl('admin','Zum Admin machen','Wirklich Admin?')}</button><button class="btn sm warn" data-act="delete" data-id="${u.id}">${lbl('delete','Löschen','Endgültig löschen?')}</button>`}</div></td></tr>`}).join('');
   }
-  async function load(){const j=await api('/api/admin/users');if(j.games)GAMES=j.games;users=j.users;render()}
+  async function load(){const j=await api('/api/admin/users');if(j.games)GAMES=j.games;users=j.users;render();loadL().catch(()=>{})}
   $('#ulist').addEventListener('change',async e=>{const j=e.target.closest('[data-jg],[data-mgr],[data-fa]');if(j){$('#nerr').textContent='';
       const id=j.dataset.jg||j.dataset.mgr||j.dataset.fa,body=j.dataset.fa?{familyAdmin:j.checked}:j.dataset.jg?{jahrgang:j.value===''?null:+j.value}:{manager:j.value===''?null:+j.value};
       try{await api(`/api/admin/users/${id}/jugend`,{method:'POST',body})}catch(x){$('#nerr').textContent=x.message;$('#nerr').scrollIntoView({block:'center'})}return load()}
@@ -251,6 +257,11 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   $('#cldlg').addEventListener('click',e=>{if(e.target.id==='cldlg')$('#cldlg').close()});
 
 
+
+  // ---------- Löschungen ----------
+  async function loadL(){const j=await api('/api/admin/loeschungen');const rows=j.loeschungen||[];
+    $('#llist').innerHTML=rows.length?rows.map(r=>`<tr><td><b>${esc(r.username)}</b>${r.konto?'':' <span class="tag a">Konto gelöscht</span>'}</td><td>${esc(j.games[r.game]||r.game)}</td><td class="sm">${dt(r.ended)}</td>
+      <td>${r.geloescht?`<span class="tag">gelöscht am ${dt(r.geloescht)}</span>`:r.sofort?'<span class="tag a">in der nächsten Nacht</span>':`<span class="tag y">am ${dt(r.am)}</span>`}</td></tr>`).join(''):'<tr><td colspan="4" class="mu">Keine – alle Zugänge sind aktiv.</td></tr>'}
   // ---------- Altersgrenzen ----------
   async function loadA(){const j=await api('/api/admin/alter');
     $('#agefields').innerHTML=Object.entries(j.games).map(([g,n])=>`<label>${esc(n)}<input type="number" min="0" max="18" data-age="${g}" value="${j.alter[g]}" style="display:block;width:110px;margin-top:5px;font:500 16px Figtree,sans-serif;padding:10px 12px;border:1.5px solid var(--ln);border-radius:10px"></label>`).join('')}
@@ -267,7 +278,7 @@ dialog.cl::backdrop{background:rgba(29,26,22,.55)}
   function alertErr(x){$('#nerr').textContent=x.message}
   $('#lout').addEventListener('click',async()=>{try{await api('/api/logout',{method:'POST',body:{}})}catch(_){}location.href='/'});
   newGames();
-  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF();loadN();loadA()}).catch(()=>{});
+  api('/api/me').then(j=>{meId=j.user.id;$('#me').textContent='Angemeldet als '+(j.user.display||j.user.username);if(!j.user.admin){location.href='/';return}load();loadF();loadN();loadA();loadL()}).catch(()=>{});
 })();
 </script>
 </body>

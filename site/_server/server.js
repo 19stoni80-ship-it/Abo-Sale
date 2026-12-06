@@ -57,6 +57,10 @@ db.exec(`CREATE TABLE IF NOT EXISTS einladungen(
   user_id INTEGER REFERENCES users(id) ON DELETE CASCADE, name TEXT NOT NULL DEFAULT '', jahrgang INTEGER, limit_min INTEGER,
   mp_off INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, expires INTEGER NOT NULL, used_by INTEGER, used_at INTEGER, revoked INTEGER);`);
 try { db.exec('ALTER TABLE users ADD COLUMN games_before TEXT'); } catch {}
+// Zugang je Konto und Spiel: endet er (Spiel abgewählt, gesperrt, aus der Familie, gelöscht), werden die
+// Spielstände in diesem Spiel 6 Monate später gelöscht – bei gelöschten Konten in der nächsten Nacht (sofort).
+db.exec(`CREATE TABLE IF NOT EXISTS zugang(username TEXT NOT NULL, game TEXT NOT NULL, aktiv INTEGER NOT NULL DEFAULT 1,
+  ended INTEGER, sofort INTEGER NOT NULL DEFAULT 0, geloescht INTEGER, PRIMARY KEY(username, game));`);
 db.exec(`CREATE TABLE IF NOT EXISTS settings(k TEXT PRIMARY KEY, v TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS playday(user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, game TEXT NOT NULL, tag TEXT NOT NULL,
   sek INTEGER NOT NULL DEFAULT 0, zuletzt INTEGER NOT NULL, PRIMARY KEY(user_id, game, tag));`);
@@ -170,6 +174,39 @@ function jugend(u) {
   }
   return { games: granted.filter(g => !gesperrt[g]), gesperrt, limit, mpAus: !u.is_admin && !!u.mp_off, jahrgang: u.birth_year || null, alter: ageOf(u) };
 }
+
+// ---------- Aufbewahrung: Spielstände 6 Monate nach Ende des Zugangs löschen ----------
+const FRIST_MONATE = 6;
+const TEST_FRIST_MS = +process.env.LOESCH_FRIST_MS || 0; // nur zum Testen: Frist in Millisekunden statt Monaten
+const faelligAm = ended => { if (TEST_FRIST_MS) return ended + TEST_FRIST_MS; const d = new Date(ended); d.setMonth(d.getMonth() + FRIST_MONATE); return d.getTime(); };
+function syncZugang() {
+  const t = now(), users = db.prepare('SELECT username, games, disabled FROM users').all();
+  const getZ = db.prepare('SELECT * FROM zugang WHERE username=? AND game=?');
+  const on = db.prepare('INSERT INTO zugang(username,game,aktiv) VALUES(?,?,1) ON CONFLICT(username,game) DO UPDATE SET aktiv=1, ended=NULL, sofort=0, geloescht=NULL');
+  const off = db.prepare('UPDATE zugang SET aktiv=0, ended=? WHERE username=? AND game=? AND aktiv=1');
+  db.exec('BEGIN');
+  try {
+    for (const u of users) {
+      const granted = u.disabled ? [] : gameList(u.games);
+      for (const g of Object.keys(GAMES)) {
+        const z = getZ.get(u.username, g);
+        if (granted.includes(g)) { if (!z || !z.aktiv) on.run(u.username, g); }
+        else if (z && z.aktiv) off.run(t, u.username, g);
+      }
+    }
+    db.exec('COMMIT');
+  } catch (e) { db.exec('ROLLBACK'); throw e; }
+}
+// gelöschtes Konto: Spielstände in allen Spielen in der nächsten Nacht löschen
+function zugangSofortLoeschen(username) {
+  const t = now();
+  for (const g of Object.keys(GAMES)) db.prepare(`INSERT INTO zugang(username,game,aktiv,ended,sofort) VALUES(?,?,0,?,1)
+    ON CONFLICT(username,game) DO UPDATE SET aktiv=0, ended=COALESCE(ended,excluded.ended), sofort=1, geloescht=NULL`).run(username, g, t);
+}
+const loeschInfo = username => db.prepare('SELECT game, ended, sofort, geloescht FROM zugang WHERE username=? AND aktiv=0').all(username)
+  .map(z => ({ game: z.game, ended: z.ended, am: z.sofort ? null : faelligAm(z.ended), geloescht: z.geloescht }));
+try { syncZugang(); } catch (e) { console.error('Zugang abgleichen:', e.message); }
+setInterval(() => { try { syncZugang(); } catch (e) { console.error('Zugang abgleichen:', e.message); } }, 10 * 60 * 1000).unref();
 const pub = u => ({ id: u.id, username: u.username, display: u.display, admin: !!u.is_admin, mustChange: !!u.must_change, ...jugend(u) });
 const pubPlus = u => ({ ...pub(u), hinweise: u.must_change ? 0 : hinweise(u) });
 const validUser = s => typeof s === 'string' && /^[a-z0-9._-]{3,24}$/.test(s);
@@ -186,6 +223,25 @@ const noteFail = ip => { const f = fails.get(ip); if (!f || now() - f.t > 10 * 6
 // ---------- API ----------
 async function api(req, res, url) {
   const m = req.method, p = url.pathname;
+  // ---------- intern: nur aus dem Docker-Netz (über Caddy kommt immer X-Forwarded-For mit) ----------
+  if (p.startsWith('/api/intern/')) {
+    if (req.headers['x-forwarded-for'] || req.headers['x-forwarded-host']) return send(res, 404, { error: 'Unbekannt' });
+    const spiel = url.searchParams.get('spiel');
+    if (!GAMES[spiel]) return send(res, 400, { error: 'Unbekanntes Spiel' });
+    if (p === '/api/intern/loeschen' && m === 'GET') {
+      try { syncZugang(); } catch {}
+      const rows = db.prepare('SELECT username, ended, sofort FROM zugang WHERE game=? AND aktiv=0 AND geloescht IS NULL').all(spiel)
+        .filter(z => z.sofort || faelligAm(z.ended) <= now()).map(z => ({ username: z.username, sofort: !!z.sofort }));
+      return send(res, 200, { faellig: rows });
+    }
+    if (p === '/api/intern/geloescht' && m === 'POST') {
+      const b = await readBody(req), names = Array.isArray(b.usernames) ? b.usernames.map(String).slice(0, 1000) : [];
+      const st = db.prepare('UPDATE zugang SET geloescht=? WHERE game=? AND username=? AND aktiv=0');
+      for (const n of names) st.run(now(), spiel, n);
+      return send(res, 200, { ok: true, anzahl: names.length });
+    }
+    return send(res, 404, { error: 'Unbekannt' });
+  }
   if (m !== 'GET') { // CSRF-Schutz: nur von der eigenen Seite, nur JSON
     const o = req.headers.origin;
     if (o && new URL(o).host !== req.headers.host) return send(res, 403, { error: 'Fremde Herkunft' });
@@ -262,6 +318,7 @@ async function api(req, res, url) {
       const display = String(b.display || inv.name || '').trim().replace(/\s+/g, ' ').slice(0, 40) || username;
       if (!validUser(username)) return send(res, 400, { error: 'Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.' });
       if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return send(res, 409, { error: 'Diesen Benutzernamen gibt es schon. Bitte einen anderen wählen.' });
+      if (db.prepare('SELECT 1 FROM zugang WHERE username=? AND sofort=1 AND geloescht IS NULL').get(username)) return send(res, 409, { error: 'Dieser Benutzername gehörte einem gelöschten Konto und wird gerade aufgeräumt. Bitte morgen erneut oder einen anderen wählen.' });
       if (!validPw(b.password)) return send(res, 400, { error: 'Das Passwort braucht mindestens 8 Zeichen.' });
       const r = db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created,games_before) VALUES(?,?,?,0,0,?,?,\'\')')
         .run(username, display, hashPw(b.password), gameList(mgr.games).join(','), t);
@@ -302,7 +359,7 @@ async function api(req, res, url) {
     const mgr = u.manager_id ? db.prepare('SELECT display FROM users WHERE id=?').get(u.manager_id) : null;
     const nMem = db.prepare('SELECT COUNT(*) c FROM users WHERE manager_id=?').get(u.id).c;
     return send(res, 200, { user: { ...pubPlus(u), created: u.created, lastLogin: u.last_login, deleteRequested: u.delete_requested || null, sitzungen,
-      granted: gameList(u.games), verwalter: mgr ? mgr.display : null, familie: nMem, familienAdmin: !!u.family_admin }, alterGrenzen: minAges(),
+      granted: gameList(u.games), verwalter: mgr ? mgr.display : null, familie: nMem, familienAdmin: !!u.family_admin, loeschung: loeschInfo(u.username) }, alterGrenzen: minAges(),
       games: GAMES, gameUrls: GAME_URLS, ziele: REPORT_TARGETS, meldungen: meld, news });
   }
 
@@ -481,9 +538,16 @@ async function api(req, res, url) {
       const games = Array.isArray(b.games) ? b.games.filter(g => GAMES[g]).join(',') : DEFAULT_GAMES;
       if (!validUser(username)) return send(res, 400, { error: 'Benutzername: 3–24 Zeichen, nur a–z, 0–9, Punkt, Minus, Unterstrich.' });
       if (db.prepare('SELECT 1 FROM users WHERE username=?').get(username)) return send(res, 409, { error: 'Diesen Benutzernamen gibt es schon.' });
+      if (db.prepare('SELECT 1 FROM zugang WHERE username=? AND sofort=1 AND geloescht IS NULL').get(username)) return send(res, 409, { error: 'Dieser Benutzername gehörte einem gelöschten Konto und wird gerade aufgeräumt. Bitte morgen erneut oder einen anderen wählen.' });
       const pw = genPassword();
       db.prepare('INSERT INTO users(username,display,pass,is_admin,must_change,games,created,family_admin) VALUES(?,?,?,?,1,?,?,?)').run(username, display, hashPw(pw), b.admin ? 1 : 0, games, now(), b.familie ? 1 : 0);
       return send(res, 200, { username, display, password: pw, familie: !!b.familie });
+    }
+    if (p === '/api/admin/loeschungen' && m === 'GET') {
+      try { syncZugang(); } catch {}
+      const rows = db.prepare('SELECT username, game, ended, sofort, geloescht FROM zugang WHERE aktiv=0 ORDER BY geloescht IS NOT NULL, ended DESC LIMIT 500').all()
+        .map(z => ({ ...z, sofort: !!z.sofort, am: z.sofort ? null : faelligAm(z.ended), konto: !!db.prepare('SELECT 1 FROM users WHERE username=?').get(z.username) }));
+      return send(res, 200, { loeschungen: rows, games: GAMES });
     }
     if (p === '/api/admin/alter' && m === 'GET') return send(res, 200, { alter: minAges(), games: GAMES });
     if (p === '/api/admin/alter' && m === 'POST') {
@@ -579,7 +643,8 @@ async function api(req, res, url) {
       if (id === u.id) return send(res, 400, { error: 'Den eigenen Zugang kannst du hier nicht sperren, löschen oder herabstufen.' });
       if (mm[2] === 'toggle') { db.prepare('UPDATE users SET disabled=1-disabled WHERE id=?').run(id); db.prepare('DELETE FROM sessions WHERE user_id=?').run(id); return send(res, 200, { ok: true }); }
       if (mm[2] === 'admin') { db.prepare('UPDATE users SET is_admin=1-is_admin WHERE id=?').run(id); return send(res, 200, { ok: true }); }
-      if (mm[2] === 'delete') { db.prepare('UPDATE users SET manager_id=NULL WHERE manager_id=?').run(id); db.prepare('DELETE FROM users WHERE id=?').run(id); return send(res, 200, { ok: true }); }
+      if (mm[2] === 'delete') { const du = db.prepare('SELECT username FROM users WHERE id=?').get(id); if (du) zugangSofortLoeschen(du.username);
+        db.prepare('UPDATE users SET manager_id=NULL WHERE manager_id=?').run(id); db.prepare('DELETE FROM users WHERE id=?').run(id); return send(res, 200, { ok: true }); }
     }
   }
   return send(res, 404, { error: 'Unbekannt' });
@@ -631,7 +696,12 @@ function serveStatic(req, res, url) {
 http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
-    if (url.pathname.startsWith('/api/')) return await api(req, res, url);
+    if (url.pathname.startsWith('/api/')) {
+      await api(req, res, url);
+      // nach jeder Änderung (Zugang angelegt, Spiele geändert, gesperrt, Familie …) das Zugangsende nachführen
+      if (req.method !== 'GET' && !url.pathname.startsWith('/api/intern/')) try { syncZugang(); } catch (e) { console.error('Zugang abgleichen:', e.message); }
+      return;
+    }
     if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405, SEC); return res.end(); }
     serveStatic(req, res, url);
   } catch (e) {
