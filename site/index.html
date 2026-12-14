@@ -4,48 +4,184 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tonisteiner Spiele – Abo</title>
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@400;600;700&family=Big+Shoulders+Display:wght@700;900&family=Cormorant+Garamond:wght@700&family=Figtree:wght@400;500;600;700&family=Saira+Condensed:wght@800&family=Special+Elite&display=swap" rel="stylesheet">
+<meta name="description" content="Ein Abo für alle Tonisteiner Spiele: Die Erben 1980, Der Ankick und Global 1940 – im Browser, mit einem Konto.">
+<meta name="theme-color" content="#0d1b2a">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600;700&family=Barlow:wght@400;600&family=Barlow+Condensed:wght@400;600;700&family=Cormorant+Garamond:wght@700&family=Saira+Condensed:wght@800&family=Special+Elite&display=swap" rel="stylesheet">
 <style>
-html{scroll-behavior:smooth;scroll-padding-top:80px}*{box-sizing:border-box;min-width:0}body{overflow-x:clip}
-:focus-visible{outline:3px solid #d63a2a;outline-offset:2px}
-@media(max-width:900px){[style*="repeat(4"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}[style*="repeat(3"]:not(.shelf3){grid-template-columns:1fr!important}[style*="repeat(2"]{grid-template-columns:1fr!important}}
-@media(max-width:700px){h1.hd{font-size:60px!important}h2.hd{font-size:42px!important}header nav{order:3;flex-basis:100%}.shelf3{gap:10px!important}.shelf3 span{font-size:18px!important}#erben>div,#preise>div,section>div>div[style*="padding: 48px"]{padding:28px 22px!important}}
-@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
-body{margin:0}
-a{color:#1d1a16}a:hover{color:#d63a2a}
-.hd{font-family:'Big Shoulders Display',sans-serif;font-weight:900;letter-spacing:.005em}
+:root{--nacht:#0d1b2a;--tief:#12263a;--karte:#173149;--licht:#f3ead8;--grau:#9fb0c3;--text2:#d6dbe4;--gold:#f0b74a;--rot:#e5534b;--oliv:#9db36d;--linie:rgba(243,234,216,.1)}
+html{scroll-behavior:smooth;scroll-padding-top:90px}*{box-sizing:border-box;min-width:0}
+body{margin:0;overflow-x:clip;background:var(--nacht);color:var(--licht);font:17px/1.6 'Hanken Grotesk',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+
+/* Startseite – Stil „Spieleabend“ */
+.w{width:min(1200px,100% - 48px);margin:0 auto}
+.hd,#view-start h1,#view-start h2,#view-start h3{font-family:'Bricolage Grotesque',sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1;margin:0}
+.knopf{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 22px;border-radius:999px;font:700 16px 'Hanken Grotesk',sans-serif;text-decoration:none;border:1.5px solid rgba(243,234,216,.28);color:var(--licht);background:transparent;cursor:pointer;white-space:nowrap}
+.knopf:hover{border-color:var(--licht)}
+.knopf.gold{background:var(--gold);border-color:var(--gold);color:#1d1606}.knopf.gold:hover{background:#ffc95f;border-color:#ffc95f}
+.mehr{border:0;background:none;padding:8px 2px;min-height:44px;font:700 15px 'Hanken Grotesk',sans-serif;color:var(--licht);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.mehr:hover{color:var(--gold)}
+
+/* Kopfleiste */
+.kl{position:sticky;top:0;z-index:20;background:rgba(13,27,42,.86);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(243,234,216,.08)}
+.kl-in{display:flex;align-items:center;gap:10px 26px;min-height:68px;flex-wrap:wrap;padding:8px 0}
+.logo{display:flex;align-items:center;gap:10px;font:800 20px 'Bricolage Grotesque',sans-serif;text-decoration:none;letter-spacing:-.01em}
+.logo i{display:grid;grid-template-columns:repeat(3,7px);gap:3px}.logo i b{height:22px;border-radius:2px}
+.logo i b:nth-child(1){background:var(--gold)}.logo i b:nth-child(2){background:var(--rot)}.logo i b:nth-child(3){background:var(--oliv)}
+.kl-nav{display:flex;gap:24px;font-weight:600;font-size:15.5px}.kl-nav a{text-decoration:none;color:var(--grau)}.kl-nav a:hover{color:var(--licht)}
+.kl-r{display:flex;align-items:center;gap:6px 10px;margin-left:auto;flex-wrap:wrap}
+.kl-r .lk{text-decoration:none;font-weight:600;font-size:15px;padding:10px 12px;color:var(--licht)}.kl-r .lk:hover{color:var(--gold)}
+.kl-r .knopf{min-height:42px;padding:8px 18px;font-size:15px}
+.angemeldet .kl-r .knopf{display:none}
+@media(min-width:901px){.kl-in{flex-wrap:nowrap}.kl-nav{gap:22px}}
+#kontobadge{margin-left:6px;display:inline-block;min-width:20px;padding:1px 6px;border-radius:99px;background:var(--rot);color:#fff;font-size:12px;font-weight:700;text-align:center;line-height:18px}
+
+/* Bühne */
+.hero{position:relative;overflow:hidden;padding:92px 0 120px}
+.hero:before{content:"";position:absolute;inset:-20% 30% auto -10%;height:120%;background:radial-gradient(closest-side,rgba(240,183,74,.2),transparent 70%);pointer-events:none}
+.hero-in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:40px;align-items:center;position:relative}
+#view-start .hero h1{font-size:clamp(50px,7.2vw,104px)}
+.hero .lead{font-size:20px;color:var(--text2);max-width:34ch;margin:26px 0 34px}
+.ctas{display:flex;gap:12px;flex-wrap:wrap}
+.hero small{display:block;margin-top:18px;color:var(--grau);font-size:15px}
+.stapel{position:relative;height:520px}
+.box{position:absolute;width:62%;aspect-ratio:3/4;border-radius:18px;overflow:hidden;text-decoration:none;box-shadow:0 40px 80px -30px rgba(0,0,0,.8),0 0 0 1px rgba(255,255,255,.06);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.box img{width:100%;height:100%;object-fit:cover;display:block}
+.box span{position:absolute;left:0;right:0;bottom:0;padding:60px 18px 16px;background:linear-gradient(transparent,rgba(5,12,20,.92));font:800 24px/1.1 'Bricolage Grotesque',sans-serif;color:#fff}
+.box em{display:block;font:600 13.5px 'Hanken Grotesk',sans-serif;font-style:normal;color:#cfd7e2;margin-top:4px}
+.box:before{content:"";position:absolute;left:0;top:0;bottom:0;width:9px;z-index:1}
+.b1{left:0;top:40px;transform:rotate(-7deg)}.b1:before{background:var(--oliv)}
+.b2{left:19%;top:0;transform:rotate(2deg);z-index:2}.b2:before{background:var(--rot)}
+.b3{right:0;top:70px;transform:rotate(9deg);z-index:3}.b3:before{background:var(--gold)}
+.stapel:hover .b1{transform:rotate(-11deg) translateX(-14px)}.stapel:hover .b3{transform:rotate(13deg) translateX(14px)}
+.box:focus-visible{z-index:4}
+
+/* Zahlen */
+.fakten{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--linie);border-radius:22px;overflow:hidden;margin-top:-40px;position:relative}
+.fakten div{background:var(--tief);padding:24px 26px}.fakten b{display:block;font:800 40px/1.1 'Bricolage Grotesque',sans-serif;color:var(--gold)}.fakten span{color:#c3ccd8;font-size:15px}
+
+/* Abschnitte */
+.abs{padding:110px 0 0}
+.kopf{display:flex;justify-content:space-between;align-items:end;gap:16px 20px;margin-bottom:34px;flex-wrap:wrap}
+#view-start .kopf h2{font-size:clamp(40px,5vw,64px)}.kopf p{color:var(--grau);max-width:46ch;margin:0}
+
+/* Spiele */
+.spiel{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);border-radius:28px;overflow:hidden;background:var(--karte);margin-bottom:22px;min-height:430px}
+.spiel:nth-child(even){grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}.spiel:nth-child(even) .bild{order:2}
+.spiel .bild{position:relative;background:#0a1520;display:block}.spiel .bild img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.spiel .txt{padding:46px 46px 40px;display:flex;flex-direction:column}
+.spiel .genre{font-weight:600;font-size:15px;color:var(--c)}
+#view-start .spiel h3{font-size:46px;margin:10px 0 16px}
+.spiel p{margin:0 0 22px;color:var(--text2)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:28px}.chips span{border:1px solid rgba(243,234,216,.18);border-radius:999px;padding:5px 12px;font-size:14px;color:var(--text2)}
+.spiel .ctas{margin-top:auto}
+.spiel .knopf.c{background:var(--c);border-color:var(--c);color:#10161f}.spiel .knopf.c:hover{filter:brightness(1.1)}
+.alter{display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:rgba(243,234,216,.1);color:var(--licht);font-size:13px}
+
+/* Coming Soon */
+.cs{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:40px 56px;align-items:center}
+#view-start .cs h2{font-size:clamp(40px,5vw,60px);margin-bottom:18px}
+.cs p{color:var(--text2);margin:0 0 14px;max-width:48ch}
+.cs .chips{margin:20px 0 0}.cs .chips .an{background:var(--gold);border-color:var(--gold);color:#1d1606;font-weight:700}
+.cs-bild{display:block;width:100%;height:auto;border-radius:24px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 80px -40px rgba(0,0,0,.8)}
+.cs2{margin-top:56px;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+#view-start .cs2 h3{font-size:clamp(30px,3.4vw,40px);margin-bottom:14px}
+.vid{margin:0;border-radius:28px;overflow:hidden;background:#000;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 50px 90px -40px rgba(240,183,74,.45)}
+.csv-play{position:relative}
+.csv-play video{display:block;width:100%;height:auto;aspect-ratio:854/480}
+.csv-tag{position:absolute;left:14px;top:14px;background:rgba(13,27,42,.75);color:var(--licht);font:600 12px 'Hanken Grotesk',sans-serif;padding:4px 10px;border-radius:99px}
+.csv-btn{position:absolute;right:16px;bottom:16px;width:50px;height:50px;border-radius:50%;border:0;background:rgba(13,27,42,.85);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center}
+
+/* Abos */
+.plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:stretch}
+.plan{background:var(--tief);border:1px solid var(--linie);border-radius:26px;padding:34px;display:flex;flex-direction:column}
+#view-start .plan h3{font-size:34px}.plan .sub{color:var(--grau);margin:8px 0 24px;font-size:15.5px}
+.plan ul{list-style:none;margin:0 0 30px;padding:0;display:grid;gap:10px}.plan li{padding-left:28px;position:relative}
+.plan li:before{content:"";position:absolute;left:0;top:7px;width:14px;height:8px;border-left:2.5px solid var(--gold);border-bottom:2.5px solid var(--gold);transform:rotate(-45deg)}
+.plan .knopf{margin-top:auto}.plan .mehr{align-self:flex-end;margin-top:12px}
+.plan.emp{background:linear-gradient(160deg,#21405c,#173149);border:1.5px solid var(--gold);position:relative}
+.plan.emp .tag{position:absolute;top:-13px;left:30px;background:var(--gold);color:#1d1606;font-weight:700;font-size:13px;padding:4px 12px;border-radius:999px}
+.fein{margin:22px 0 0;font-size:14px;color:var(--grau)}
+
+/* Ablauf */
+.schritte{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;list-style:none;margin:0;padding:0;counter-reset:s}
+.schritte li{counter-increment:s;border-top:2px solid var(--linie);padding:26px 4px 0}
+.schritte li:before{content:counter(s);display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--gold);color:#1d1606;font:800 26px 'Bricolage Grotesque',sans-serif}
+#view-start .schritte h3{font-size:24px;margin:18px 0 8px}.schritte p{margin:0;color:var(--text2)}
+
+/* Neuigkeiten */
+.neu{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);border-radius:28px;overflow:hidden;background:var(--karte)}
+.neu img{width:100%;height:100%;min-height:280px;object-fit:cover;display:block}
+.neu div{padding:48px}
+#view-start .neu h2{font-size:clamp(32px,3.6vw,46px);line-height:1.05}
+.neu p{color:var(--text2);margin:16px 0 26px;max-width:46ch}
+
+/* Fragen */
+.fragen{max-width:820px}
+.fragen details{border-top:1px solid var(--linie);padding:20px 0}.fragen details:last-child{border-bottom:1px solid var(--linie)}
+.fragen summary{font-weight:700;font-size:19px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.fragen summary::-webkit-details-marker{display:none}
+.fragen summary:after{content:"+";font:700 26px/1 'Bricolage Grotesque',sans-serif;color:var(--gold);transition:transform .2s}
+.fragen details[open] summary:after{transform:rotate(45deg)}
+.fragen p{margin:10px 0 0;color:var(--text2);max-width:62ch}
+
+/* Fehler melden und Fußzeile */
+.fehler{margin-top:120px;border-top:1px solid rgba(243,234,216,.08)}
+.fehler .w{padding:34px 0;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:center;text-align:center}
+.fehler p{margin:0;font-size:19px;font-weight:600}
+#bugbtn{border:0;background:var(--gold);color:#1d1606;font:800 17px 'Hanken Grotesk',sans-serif;letter-spacing:.3em;padding:9px 10px 9px 16px;border-radius:999px;cursor:pointer;min-height:44px;vertical-align:middle;margin-left:6px}
+#bugbtn:hover{background:#ffc95f}
+.fuss{border-top:1px solid rgba(243,234,216,.08);color:var(--grau);font-size:14.5px}
+.fuss .w{padding:30px 0 46px;display:flex;flex-wrap:wrap;gap:12px 24px;justify-content:space-between}
+.fuss nav{display:flex;gap:20px;flex-wrap:wrap}.fuss a{text-decoration:none}.fuss a:hover{color:var(--licht)}
+
+@media(max-width:900px){
+ html{scroll-padding-top:120px}
+ .kl-nav{order:3;flex-basis:100%;overflow-x:auto;gap:20px;padding-bottom:2px;scrollbar-width:none}.kl-nav a{white-space:nowrap;flex:none}
+ .hero{padding:48px 0 90px}.hero-in{grid-template-columns:1fr}.stapel{height:400px;margin:10px 8% 0}
+ .fakten{grid-template-columns:1fr 1fr}
+ .spiel,.spiel:nth-child(even){grid-template-columns:1fr;min-height:0}.spiel:nth-child(even) .bild{order:0}.spiel .bild{aspect-ratio:16/10}
+ .spiel .txt{padding:28px 24px}#view-start .spiel h3{font-size:38px}
+ .cs,.cs2,.plans,.schritte,.neu{grid-template-columns:1fr}
+ .neu div{padding:30px 24px}.abs{padding-top:84px}
+}
+@media(max-width:560px){
+ .w{width:calc(100% - 32px)}
+ .kl-r .knopf{display:none}.kl-r .lk{padding:10px 8px}
+ .stapel{height:330px;margin:0 6%}.box span{font-size:20px;padding:50px 14px 14px}
+ .fakten div{padding:18px}.fakten b{font-size:32px}
+ .plan{padding:28px 24px}
+ .ctas .knopf{flex:1 1 auto}
+}
 </style>
 
 <style>
-.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}[hidden]{display:none!important}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:10px;border:1.5px solid #e2d9c9;background:#fffdf8;font:600 16px Figtree,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;color:inherit}
-.btn.pri{background:#d63a2a;border-color:#d63a2a;color:#fff}.btn:disabled{opacity:.5;cursor:wait}
-.back{background:#1d1a16;color:#f4efe6;font-size:15px}.back .wrap{display:flex;gap:10px 18px;align-items:center;padding:10px 24px;flex-wrap:wrap}.back a{color:#f4efe6;font-weight:700}.back span{color:#b3a998}
-.dlg{position:fixed;inset:0;z-index:50;background:rgba(15,12,8,.55);backdrop-filter:blur(4px);display:grid;place-items:center;padding:16px}
-.csv{max-width:1240px;margin:-16px auto 0;padding:0 24px 72px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 44px;align-items:center}
-.csv-win{margin:0;border-radius:14px;overflow:hidden;background:#1d1a16;box-shadow:0 24px 50px -18px rgba(29,26,22,.55)}
-.csv-play{position:relative;background:#1d1a16}
-.csv-play video{display:block;width:100%;height:auto;aspect-ratio:854/480}
-.csv-tag{position:absolute;left:12px;top:12px;background:rgba(29,26,22,.7);color:#f4efe6;font:600 12px Figtree,sans-serif;padding:3px 9px;border-radius:99px}
-.csv-btn{position:absolute;right:14px;bottom:14px;width:48px;height:48px;border-radius:50%;border:0;background:rgba(29,26,22,.82);color:#fff;font-size:18px;cursor:pointer;display:grid;place-items:center}
-.csv-btn:focus-visible{outline:3px solid #d63a2a;outline-offset:3px}
-@media (max-width:900px){.csv{grid-template-columns:1fr}}
-.box2{background:#fffdf8;color:#1d1a16;border-radius:16px;max-width:420px;width:100%;padding:26px;box-shadow:0 30px 80px rgba(0,0,0,.4);position:relative;font-family:Figtree,sans-serif}
-.box2 h2{font:900 34px/1 'Big Shoulders Display',sans-serif;margin:0 0 6px}.box2 p{color:#6b6358;margin:0 0 16px;font-size:15px}
-.fld{display:grid;gap:4px;margin:0 0 12px;font-size:14px;color:#6b6358}
-.fld input{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:10px;border:1.5px solid #e2d9c9;background:#fff;color:#1d1a16}
-.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:10px;border:0;background:transparent;font-size:24px;cursor:pointer;color:#6b6358}
-.lmsg{min-height:1.4em;font-size:14px;margin:10px 0 0!important;color:#b8321f!important}.lmsg a{color:#1d1a16;font-weight:700}
+/* Fenster (Anmeldung, Fehler melden, Abo-Details) und Spielvorstellungen */
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;border:1.5px solid #ddd3c2;background:#fffdf8;font:700 16px 'Hanken Grotesk',sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap;color:inherit}
+.btn.pri{background:var(--gold);border-color:var(--gold);color:#1d1606}.btn:disabled{opacity:.5;cursor:wait}
+.back{background:var(--tief);color:var(--licht);font-size:15px;border-bottom:1px solid var(--linie)}.back .wrap{display:flex;gap:10px 18px;align-items:center;padding:10px 24px;flex-wrap:wrap}.back a{color:var(--licht);font-weight:700;text-decoration:none}.back a:hover{color:var(--gold)}.back span{color:var(--grau)}
+.dlg{position:fixed;inset:0;z-index:50;background:rgba(5,12,20,.66);backdrop-filter:blur(5px);display:grid;place-items:center;padding:16px}
+.box2{background:#fbf7ef;color:#0d1b2a;border-radius:22px;max-width:420px;width:100%;padding:28px;box-shadow:0 40px 90px rgba(0,0,0,.55);position:relative;font-family:'Hanken Grotesk',sans-serif}
+.box2 a{color:#0d1b2a}
+.box2 h2{font:800 32px/1.05 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;margin:0 0 6px}.box2 p{color:#58606b;margin:0 0 16px;font-size:15px}
+.fld{display:grid;gap:4px;margin:0 0 12px;font-size:14px;color:#58606b}
+.fld input{font:inherit;font-size:16px;min-height:46px;padding:8px 12px;border-radius:12px;border:1.5px solid #ddd3c2;background:#fff;color:#0d1b2a}
+.fld input:focus,.fbox select:focus,.fbox textarea:focus{border-color:#0d1b2a;outline:0}
+.box2 :focus-visible,.pbox :focus-visible{outline-color:#b7862a}
+.x{position:absolute;right:10px;top:10px;width:40px;height:40px;border-radius:12px;border:0;background:transparent;font-size:24px;cursor:pointer;color:#58606b}.x:hover{background:#efe8da}
+.lmsg{min-height:1.4em;font-size:14px;margin:10px 0 0!important;color:#b8321f!important}.lmsg a{color:#0d1b2a;font-weight:700}
 .pww{position:relative;display:block}.pww input{width:100%;padding-right:52px!important}
-.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;border-radius:8px;background:transparent;color:#6b6358;cursor:pointer;display:grid;place-items:center;padding:0}
-.eye:hover{background:#f1ebe0;color:#1d1a16}.eye svg{width:22px;height:22px}.eye .cut{display:none}.eye[aria-pressed=true] .cut{display:inline}.eye[aria-pressed=true]{color:#d63a2a}
-.plans>div{display:flex;flex-direction:column}.plans>div>a{margin-top:auto}
-.pbox{background:#fffdf8;color:#1d1a16;border-radius:18px;max-width:760px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:34px 36px 28px;box-shadow:0 30px 80px rgba(0,0,0,.45);position:relative;font-family:Figtree,sans-serif;outline:0}
-.pbox .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:4px 11px;background:#d63a2a;color:#fff;margin-bottom:10px}
-.pbox h2{font:900 52px/1 'Big Shoulders Display',sans-serif;margin:0}.pbox .sub{font-size:18px;color:#4d463c;margin:8px 0 18px}
-.pbox h3{font:900 26px/1.1 'Big Shoulders Display',sans-serif;margin:26px 0 10px;padding-top:20px;border-top:1px solid #e2d9c9}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:40px;border:0;border-radius:8px;background:transparent;color:#58606b;cursor:pointer;display:grid;place-items:center;padding:0}
+.eye:hover{background:#efe8da;color:#0d1b2a}.eye svg{width:22px;height:22px}.eye .cut{display:none}.eye[aria-pressed=true] .cut{display:inline}.eye[aria-pressed=true]{color:#b7862a}
+.pbox{background:#fbf7ef;color:#0d1b2a;border-radius:24px;max-width:760px;width:100%;max-height:calc(100vh - 32px);overflow:auto;padding:34px 36px 28px;box-shadow:0 40px 90px rgba(0,0,0,.55);position:relative;font-family:'Hanken Grotesk',sans-serif;outline:0}
+.pbox .tag{display:inline-block;font-size:13px;font-weight:700;border-radius:99px;padding:4px 11px;background:var(--gold);color:#1d1606;margin-bottom:10px}
+.pbox h2{font:800 48px/1 'Bricolage Grotesque',sans-serif;letter-spacing:-.02em;margin:0}.pbox .sub{font-size:18px;color:#3d4652;margin:8px 0 18px}
+.pbox h3{font:800 24px/1.1 'Bricolage Grotesque',sans-serif;letter-spacing:-.01em;margin:26px 0 10px;padding-top:20px;border-top:1px solid #e3dac9}
 .pbox p{margin:0 0 10px;font-size:16.5px;line-height:1.55}
 .pbox ul.ok{list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .pbox ul.ok li{display:grid;grid-template-columns:26px 1fr;gap:10px;font-size:16px;line-height:1.45}
@@ -53,236 +189,159 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .pbox ul.ok b{font-weight:700}
 .pbox ol.st{counter-reset:s;list-style:none;padding:0;margin:0;display:grid;gap:10px}
 .pbox ol.st li{counter-increment:s;display:grid;grid-template-columns:34px 1fr;gap:10px;font-size:16px;line-height:1.45;align-items:start}
-.pbox ol.st li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:#1d1a16;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
+.pbox ol.st li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:#0d1b2a;color:#fff;display:grid;place-items:center;font-weight:700;font-size:15px}
 .pbox .games{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.pbox .games div{border:1px solid #e2d9c9;border-radius:12px;padding:12px 14px;background:#fff}
-.pbox .games b{display:block;font-size:16px}.pbox .games span{font-size:14px;color:#6b6358;line-height:1.4;display:block;margin-top:3px}
-.pbox .kv{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 16px;font-size:16px}.pbox .kv dt{color:#6b6358}.pbox .kv dd{margin:0;font-weight:600}
-.pbox .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #e2d9c9}
-.pbox .foot small{color:#6b6358;font-size:14px}
+.pbox .games div{border:1px solid #e3dac9;border-radius:14px;padding:12px 14px;background:#fff}
+.pbox .games b{display:block;font-size:16px}.pbox .games span{font-size:14px;color:#58606b;line-height:1.4;display:block;margin-top:3px}
+.pbox .kv{display:grid;grid-template-columns:minmax(0,180px) minmax(0,1fr);gap:8px 16px;font-size:16px}.pbox .kv dt{color:#58606b}.pbox .kv dd{margin:0;font-weight:600}
+.pbox .foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:26px;padding-top:18px;border-top:1px solid #e3dac9}
+.pbox .foot small{color:#58606b;font-size:14px}
 .fbox{max-width:560px;max-height:calc(100vh - 32px);overflow:auto}
 .fbox .frow{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.fbox input[readonly]{background:#f1ebe0;color:#4d463c;cursor:not-allowed}
-.fbox select,.fbox textarea{font:inherit;font-size:16px;padding:9px 12px;border-radius:10px;border:1.5px solid #e2d9c9;background:#fff;color:#1d1a16;width:100%}
+.fbox input[readonly]{background:#efe8da;color:#3d4652;cursor:not-allowed}
+.fbox select,.fbox textarea{font:inherit;font-size:16px;padding:9px 12px;border-radius:12px;border:1.5px solid #ddd3c2;background:#fff;color:#0d1b2a;width:100%}
 .fbox select{min-height:46px}.fbox textarea{resize:vertical;min-height:130px;line-height:1.45}
 .fbox .cnt{font-size:13px;text-align:right}
-.fbox .human{background:#f6f0e4;border:1px solid #e2d9c9;border-radius:12px;padding:12px 14px;margin:0 0 14px}
-.fbox .human b{color:#1d1a16}.fbox .human input{max-width:140px}.fbox .human span{display:block;font-size:13px;color:#6b6358;margin-top:6px}
+.fbox .human{background:#f3ecdf;border:1px solid #e3dac9;border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.fbox .human b{color:#0d1b2a}.fbox .human input{max-width:140px}.fbox .human span{display:block;font-size:13px;color:#58606b;margin-top:6px}
 .fbox .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fbox .pics:empty{display:none}
-.fbox .pic{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:1px solid #e2d9c9;background:#f1ebe0}
+.fbox .pic{position:relative;aspect-ratio:4/3;border-radius:10px;overflow:hidden;border:1px solid #e3dac9;background:#efe8da}
 .fbox .pic img{width:100%;height:100%;object-fit:cover;display:block}
-.fbox .pic span{position:absolute;left:0;right:0;bottom:0;background:rgba(29,26,22,.7);color:#fff;font-size:12px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fbox .pic button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(29,26,22,.8);color:#fff;font-size:18px;line-height:1;cursor:pointer}
-.fbox .pickbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:9px 14px;border:1.5px dashed #c9bda8;border-radius:10px;background:#fff;color:#1d1a16;font-weight:600;cursor:pointer;width:max-content}
-.fbox .pickbtn:hover{border-color:#1d1a16}.fbox .pickbtn input{position:absolute;opacity:0;width:1px;height:1px}
-.fbox .pickbtn:focus-within{outline:3px solid #d63a2a;outline-offset:2px}
+.fbox .pic span{position:absolute;left:0;right:0;bottom:0;background:rgba(13,27,42,.75);color:#fff;font-size:12px;padding:3px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbox .pic button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:50%;border:0;background:rgba(13,27,42,.85);color:#fff;font-size:18px;line-height:1;cursor:pointer}
+.fbox .pickbtn{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;min-height:44px;padding:9px 14px;border:1.5px dashed #c4b8a2;border-radius:12px;background:#fff;color:#0d1b2a;font-weight:600;cursor:pointer;width:max-content}
+.fbox .pickbtn:hover{border-color:#0d1b2a}.fbox .pickbtn input{position:absolute;opacity:0;width:1px;height:1px}
+.fbox .pickbtn:focus-within{outline:3px solid #b7862a;outline-offset:2px}
 .fbox .pickbtn[aria-disabled=true]{opacity:.45;pointer-events:none}
-.fbox .done{background:#e3f3e6;border:1px solid #9fd3ab;border-radius:12px;padding:16px;color:#1d1a16}
+.fbox .done{background:#e3f3e6;border:1px solid #9fd3ab;border-radius:14px;padding:16px;color:#0d1b2a}
 @media(max-width:520px){.fbox .frow{grid-template-columns:1fr}}
-@media(max-width:620px){.pbox{padding:26px 20px 20px}.pbox h2{font-size:40px}.pbox .games{grid-template-columns:1fr}.pbox .kv{grid-template-columns:1fr}.pbox .kv dt{margin-top:6px}}
+@media(max-width:620px){.pbox{padding:26px 20px 20px}.pbox h2{font-size:38px}.pbox .games{grid-template-columns:1fr}.pbox .kv{grid-template-columns:1fr}.pbox .kv dt{margin-top:6px}}
 </style>
 </head>
 <body>
 
-<div style="font-family: Figtree, system-ui, sans-serif; color: #1d1a16; background: #f4efe6; font-size: 17px; line-height: 1.55">
-
-<header style="position: sticky; top: 0; z-index: 5; background: #f4efe6; border-bottom: 1px solid #e2d9c9">
-<div style="max-width: 1240px; margin: 0 auto; padding: 14px 24px; display: flex; align-items: center; gap: 12px 28px; flex-wrap: wrap">
-<a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none">
-<svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="7" width="12" height="28" rx="2" fill="#2448a6"></rect><rect x="15" y="4" width="11" height="31" rx="2" fill="#d63a2a"></rect><rect x="26" y="9" width="11" height="26" rx="2" fill="#6d6a3c"></rect><rect x="1" y="35" width="38" height="4" rx="1" fill="#8a5a32"></rect></svg>
-<span class="hd" style="font-size: 26px; line-height: 1">Tonisteiner <span style="color: #d63a2a">Spiele</span></span>
-</a>
-<nav style="display: flex; gap: 22px; flex: 1; flex-wrap: wrap; font-weight: 600; font-size: 15px">
-<a href="#spiele" style="text-decoration: none">Spiele</a><a href="#preise" style="text-decoration: none">Abo</a><a href="#ablauf" style="text-decoration: none">So funktioniert’s</a><a href="#fragen" style="text-decoration: none">Fragen</a>
-</nav>
-<a href="/konto" id="kontolink" hidden style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px; position: relative">Mein Konto<span id="kontobadge" hidden style="margin-left: 6px; display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 99px; background: #d63a2a; color: #fff; font-size: 12px; font-weight: 700; text-align: center; line-height: 18px"></span></a>
-<a href="/verwaltung" id="admlink" hidden style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Verwaltung</a>
-<a href="#anmelden" id="loginbtn" data-login style="text-decoration: none; font-weight: 600; font-size: 15px; padding: 10px 14px">Anmelden</a>
-<a href="#preise" style="text-decoration: none; font-weight: 700; font-size: 15px; background: #d63a2a; color: #fff; padding: 11px 18px; border-radius: 10px">Abo starten</a>
+<header class="kl"><div class="w kl-in">
+<a class="logo" href="#top"><i aria-hidden="true"><b></b><b></b><b></b></i>Tonisteiner Spiele</a>
+<nav class="kl-nav" aria-label="Hauptmenü"><a href="#spiele">Spiele</a><a href="#coming-soon">Coming Soon</a><a href="#preise">Abo</a><a href="#ablauf">So funktioniert’s</a><a href="#fragen">Fragen</a></nav>
+<div class="kl-r">
+<a href="/konto" id="kontolink" class="lk" hidden>Mein Konto<span id="kontobadge" hidden></span></a>
+<a href="/verwaltung" id="admlink" class="lk" hidden>Verwaltung</a>
+<a href="#anmelden" id="loginbtn" class="lk" data-login>Anmelden</a>
+<a href="#preise" class="knopf gold">Abo starten</a>
 </div>
-</header>
+</div></header>
+
 <main id="view-start" class="view">
 
-<section id="top" style="max-width: 1240px; margin: 0 auto; padding: 64px 24px 0; display: flex; flex-wrap: wrap; gap: 40px; align-items: center; padding-bottom: 24px">
-<div style="flex: 1 1 420px; min-width: 0; padding-bottom: 48px">
-<p style="margin: 0 0 14px; font-weight: 700; font-size: 15px; color: #d63a2a">Das Spiele-Abo</p>
-<h1 class="hd" style="margin: 0; font-size: 92px; line-height: .9">Ein Abo.<br>Alle Spiele.</h1>
-<p style="margin: 22px 0 0; font-size: 20px; max-width: 30ch; color: #4d463c">Handelsimperium, Fußballverein, Weltkrieg auf der großen Karte – drei Spiele im Browser, ein Zugang, jedes neue Spiel inklusive.</p>
-<div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px; align-items: center">
-<a href="#preise" style="text-decoration: none; font-weight: 700; font-size: 17px; background: #d63a2a; color: #fff; padding: 15px 26px; border-radius: 12px">Abo starten</a>
-<a href="#spiele" style="text-decoration: none; font-weight: 700; font-size: 17px; border: 1.5px solid #1d1a16; padding: 14px 24px; border-radius: 12px">Spiele ansehen</a>
+<section id="top" class="hero"><div class="w hero-in">
+<div>
+<h1>Drei Spiele für lange Abende.</h1>
+<p class="lead">Handelsimperium, Fußballverein, Weltkrieg auf der großen Karte – drei Spiele im Browser, ein Zugang, jedes neue Spiel inklusive.</p>
+<div class="ctas"><a class="knopf gold" href="#preise">Abo starten</a><a class="knopf" href="#spiele">Spiele ansehen</a></div>
+<small>7 Tage kostenlos testen, monatlich kündbar</small>
 </div>
-<p style="margin: 16px 0 0; font-size: 15px; color: #6b6358">7 Tage kostenlos testen · monatlich kündbar</p>
+<div class="stapel">
+<a class="box b1" href="#global-1940"><img src="img/schlacht.webp" alt=""><span>Global 1940<em>Rundenstrategie</em></span></a>
+<a class="box b2" href="#der-ankick"><img src="img/stadion.webp" alt=""><span>Der Ankick<em>Fußballmanager</em></span></a>
+<a class="box b3" href="#die-erben"><img src="img/onkel.webp" alt=""><span>Die Erben 1980<em>Handel und Kunst</em></span></a>
 </div>
-<div style="flex: 1 1 560px; min-width: 0">
-<div class="shelf3" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; align-items: end; padding: 0 10px">
-<a href="#die-erben" style="display: block; position: relative; aspect-ratio: 3/4; border-radius: 5px 10px 10px 5px; overflow: hidden; background: #173078; box-shadow: inset 7px 0 0 rgba(255,255,255,.18), 0 22px 30px -12px rgba(0,0,0,.5); transform: translateY(-14px) rotate(-2deg); text-decoration: none">
-<img src="img/onkel.jpg" alt="Onkel Friedrich vor seiner Gemäldesammlung" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
-<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; font: 700 28px/1 'Cormorant Garamond', serif">Die Erben 1980</span>
-</a>
-<a href="#der-ankick" style="display: block; position: relative; aspect-ratio: 3/4; border-radius: 5px 10px 10px 5px; overflow: hidden; background: linear-gradient(#05101f 0%, #173a5c 52%, #2f8a3a 52%, #1c5a25 100%); box-shadow: inset 7px 0 0 rgba(255,255,255,.18), 0 22px 30px -12px rgba(0,0,0,.5); text-decoration: none">
-<svg viewBox="0 0 300 400" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><path d="M60 40L-30 330H150Z M240 40L330 330H150Z" fill="#fffbe0" opacity=".12"></path><rect x="54" y="30" width="12" height="12" rx="2" fill="#fffbe0"></rect><rect x="234" y="30" width="12" height="12" rx="2" fill="#fffbe0"></rect><rect x="0" y="200" width="300" height="8" fill="#d62828"></rect><g fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="2"><ellipse cx="150" cy="290" rx="60" ry="20"></ellipse><path d="M0 290H300"></path></g><circle cx="150" cy="320" r="11" fill="#fff"></circle></svg>
-<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(0,0,0,.8)); color: #fff; font: 800 30px/1 'Saira Condensed', sans-serif; text-transform: uppercase">Der Ankick</span>
-</a>
-<a href="#global-1940" style="display: block; position: relative; aspect-ratio: 3/4; border-radius: 5px 10px 10px 5px; overflow: hidden; background: #2f3a2f; box-shadow: inset 7px 0 0 rgba(255,255,255,.18), 0 22px 30px -12px rgba(0,0,0,.5); transform: translateY(-6px) rotate(2deg); text-decoration: none">
-<img src="img/karte.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 55% 30%; filter: sepia(.55) saturate(.8) brightness(.8)">
-<svg viewBox="0 0 300 400" aria-hidden="true" style="position: absolute; inset: 0; width: 100%; height: 100%"><g stroke="#111" stroke-width="2"><circle cx="150" cy="150" r="13" fill="#5d615f"></circle><circle cx="205" cy="160" r="13" fill="#9e2f2a"></circle><circle cx="118" cy="128" r="13" fill="#b8925a"></circle><circle cx="250" cy="215" r="13" fill="#d4962a"></circle></g><path d="M118 128Q140 112 150 150" stroke="#d8b25a" stroke-width="4" fill="none" stroke-dasharray="8 5"></path></svg>
-<span style="position: absolute; left: 0; right: 0; bottom: 0; padding: 40px 14px 14px; background: linear-gradient(transparent, rgba(0,0,0,.85)); color: #f0e2b6; font: 400 28px/1 'Special Elite', monospace">Global 1940</span>
-</a>
-</div>
-<div style="height: 26px; margin-top: -4px; border-radius: 4px; background: linear-gradient(#a8743f, #7a4c26 60%, #5c3618); box-shadow: 0 16px 26px -12px rgba(0,0,0,.6)"></div>
-</div>
-</section>
+</div></section>
 
-<section style="max-width: 1240px; margin: 56px auto 0; padding: 0 24px">
-<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; background: #e2d9c9; border: 1px solid #e2d9c9; border-radius: 14px; overflow: hidden">
-<div style="background: #fffdf8; padding: 22px 20px"><p class="hd" style="margin: 0; font-size: 40px; line-height: 1">3</p><p style="margin: 4px 0 0; font-size: 15px; color: #6b6358">Spiele heute, neue kommen ohne Aufpreis dazu</p></div>
-<div style="background: #fffdf8; padding: 22px 20px"><p class="hd" style="margin: 0; font-size: 40px; line-height: 1">1</p><p style="margin: 4px 0 0; font-size: 15px; color: #6b6358">Konto für alles – ein Login, alle Spielstände</p></div>
-<div style="background: #fffdf8; padding: 22px 20px"><p class="hd" style="margin: 0; font-size: 40px; line-height: 1">0</p><p style="margin: 4px 0 0; font-size: 15px; color: #6b6358">Installationen – läuft im Browser, auch am Tablet</p></div>
-<div style="background: #fffdf8; padding: 22px 20px"><p class="hd" style="margin: 0; font-size: 40px; line-height: 1">5–30</p><p style="margin: 4px 0 0; font-size: 15px; color: #6b6358">Speicherplätze je Spiel, sicher am Server</p></div>
-</div>
-</section>
+<div class="w"><div class="fakten">
+<div><b>3</b><span>Spiele heute, neue kommen ohne Aufpreis dazu</span></div>
+<div><b>1</b><span>Konto für alles – ein Login, alle Spielstände</span></div>
+<div><b>0</b><span>Installationen – läuft im Browser, auch am Tablet</span></div>
+<div><b>5–30</b><span>Speicherplätze je Spiel, sicher am Server</span></div>
+</div></div>
 
-<section id="spiele" style="max-width: 1240px; margin: 0 auto; padding: 96px 24px 0">
-<h2 class="hd" style="margin: 0; font-size: 60px; line-height: 1">Was im Abo steckt</h2>
-<p style="margin: 12px 0 36px; max-width: 58ch; color: #4d463c">Drei Spiele mit ganz eigener Handschrift. Jedes hat eine ausführliche Vorstellungsseite – die Schachtel aufklappen, sozusagen.</p>
+<section id="spiele" class="abs"><div class="w">
+<div class="kopf"><h2>Was im Abo steckt</h2><p>Drei Spiele mit ganz eigener Handschrift. Jedes hat eine ausführliche Vorstellungsseite – die Schachtel aufklappen, sozusagen.</p></div>
+<article id="erben" class="spiel" style="--c:var(--gold)">
+<a class="bild" href="#die-erben" tabindex="-1"><img src="img/onkel.webp" alt="Onkel Friedrich vor seiner Gemäldesammlung" loading="lazy"></a>
+<div class="txt"><span class="genre">Handels- und Sammlerspiel, 1980–1994 <span class="alter" data-alter="erben">ab 8 Jahren</span></span><h3>Die Erben 1980</h3>
+<p>Onkel Friedrich in Wien hat vier Erben und ein Testament: Wer bis Silvester 1994 das größte Handelshaus aufbaut und seine 100 gestohlenen Gemälde zurückbringt, erbt alles.</p>
+<div class="chips"><span>40 Handelsstädte</span><span>13 Waren</span><span>Kunstauktionen</span><span>Mehrspieler</span><span>6 Sprachen</span></div>
+<div class="ctas"><a class="knopf c" href="#die-erben">Zur Spielvorstellung</a><button type="button" class="knopf" data-play="erben">Jetzt spielen</button></div></div>
+</article>
+<article id="ankick" class="spiel" style="--c:var(--rot)">
+<a class="bild" href="#der-ankick" tabindex="-1"><img src="img/stadion.webp" alt="Flutlicht-Stadion aus Der Ankick" loading="lazy"></a>
+<div class="txt"><span class="genre">Fußballmanager <span class="alter" data-alter="ankick">ab 8 Jahren</span></span><h3>Der Ankick</h3>
+<p>Übernehmen Sie einen Verein aus 30 Ligen, stellen Sie die Elf auf der Taktiktafel auf, verhandeln Sie Transfers und erleben Sie jedes Spiel live mit LED-Anzeigetafel.</p>
+<div class="chips"><span>13 Länder</span><span>30 Ligen</span><span>577 Vereine</span><span>Live-Spiele</span></div>
+<div class="ctas"><a class="knopf c" href="#der-ankick">Zur Spielvorstellung</a><button type="button" class="knopf" data-play="ankick">Jetzt spielen</button></div></div>
+</article>
+<article id="global" class="spiel" style="--c:var(--oliv)">
+<a class="bild" href="#global-1940" tabindex="-1"><img src="img/europa.webp" alt="Lagekarte Europa aus Global 1940" loading="lazy"></a>
+<div class="txt"><span class="genre">Rundenstrategie, 9 Mächte <span class="alter" data-alter="global">ab 14 Jahren</span></span><h3>Global 1940</h3>
+<p>Der Zweite Weltkrieg auf einer Weltkarte mit rund 190 Landgebieten und 85 Seezonen. Gegen Freunde am selben Tisch oder gegen den Computer.</p>
+<div class="chips"><span>190 Landgebiete</span><span>85 Seezonen</span><span>Computergegner</span><span>Am selben Gerät</span></div>
+<div class="ctas"><a class="knopf c" href="#global-1940">Zur Spielvorstellung</a><button type="button" class="knopf" data-play="global">Jetzt spielen</button></div></div>
+</article>
+</div></section>
 
-<div id="erben" style="display: flex; flex-wrap: wrap; border-radius: 18px; overflow: hidden; background: #fcfbf7; color: #172a63; border: 1px solid #d8deee">
-<img src="img/onkel.jpg" alt="Onkel Friedrich" style="flex: 1 1 300px; min-width: 0; width: 300px; max-height: 420px; object-fit: cover; object-position: 50% 20%">
-<div style="flex: 999 1 460px; min-width: 0; padding: 40px 44px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #2448a6">Handels- und Sammlerspiel · 1980–1994 · <span data-alter="erben">ab 8 Jahren</span></p>
-<h3 style="margin: 6px 0 12px; font: 700 52px/1 'Cormorant Garamond', serif">Die Erben 1980</h3>
-<p style="margin: 0 0 18px; max-width: 54ch">Onkel Friedrich in Wien hat vier Erben und ein Testament: Wer bis Silvester 1994 das größte Handelshaus aufbaut und seine 100 gestohlenen Gemälde zurückbringt, erbt alles.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 22px; font-size: 14px; font-weight: 600"><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">40 Handelsstädte</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">13 Waren</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">Kunstauktionen</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">Mehrspieler</span><span style="background: #e6ebf7; padding: 5px 12px; border-radius: 99px">6 Sprachen</span></div>
-<a href="#die-erben" style="font-weight: 700; color: #2448a6">Zur Spielvorstellung</a>
+<section id="coming-soon" class="abs" aria-labelledby="cs-t"><div class="w">
+<div class="cs">
+<div>
+<h2 id="cs-t">Coming Soon</h2>
+<p>Als nächsten Schritt entwickeln wir unsere Spiele so weiter, dass Sie alle auch auf Mobilgeräten wie Handys oder Tablets weiterspielen können.</p>
+<p>Sie starten ein Spiel im Browser, speichern es und spielen es am Weg in die Arbeit auf Ihrem Mobiltelefon weiter. Wenn Sie wieder zuhause ankommen, spielen Sie Ihren Spielstand vom Handy am Rechner weiter.</p>
+<div class="chips"><span class="an">Ein Spielstand für alle Geräte</span><span>Rechner</span><span>Handy</span><span>Tablet</span></div>
 </div>
+<img class="cs-bild" src="img/geraete.jpg" alt="Derselbe Spielstand auf Laptop und Handy: zuhause am Rechner gespeichert, unterwegs am Handy weitergespielt und wieder zurück" width="1200" height="896" loading="lazy">
 </div>
-
-<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-top: 24px">
-<div id="ankick" style="border-radius: 18px; overflow: hidden; background: #ffffff; border: 1px solid #d5dce5; color: #18212c">
-<div style="height: 180px; background: linear-gradient(#05101f, #173a5c 55%, #2f8a3a 55%, #1c5a25); position: relative; border-bottom: 5px solid #d62828">
-<div style="position: absolute; left: 28px; bottom: 18px; display: flex; gap: 10px">
-<span style="background: #050607; color: #ffcf40; font: 800 30px/1 'Saira Condensed', sans-serif; padding: 8px 14px; border-radius: 8px">13 LÄNDER</span>
-<span style="background: #050607; color: #ffcf40; font: 800 30px/1 'Saira Condensed', sans-serif; padding: 8px 14px; border-radius: 8px">577 VEREINE</span>
-</div>
-</div>
-<div style="padding: 30px 32px 34px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d62828">Fußballmanager · <span data-alter="ankick">ab 8 Jahren</span></p>
-<h3 style="margin: 6px 0 12px; font: 800 46px/1 'Saira Condensed', sans-serif; text-transform: uppercase">Der Ankick</h3>
-<p style="margin: 0 0 18px">Übernehmen Sie einen Verein aus 30 Ligen, stellen Sie die Elf auf der Taktiktafel auf, verhandeln Sie Transfers und erleben Sie jedes Spiel live mit LED-Anzeigetafel.</p>
-<a href="#der-ankick" style="font-weight: 700; color: #d62828">Zur Spielvorstellung</a>
-</div>
-</div>
-<div id="global" style="border-radius: 18px; overflow: hidden; background: #232a26; border: 1px solid #3f4a43; color: #ece6d6">
-<div style="height: 180px; position: relative; overflow: hidden">
-<img src="img/karte.jpg" alt="" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 35%; filter: sepia(.6) saturate(.7) brightness(.7)">
-</div>
-<div style="padding: 30px 32px 34px">
-<p style="margin: 0; font-size: 14px; font-weight: 700; color: #d8b25a">Rundenstrategie · 9 Mächte · <span data-alter="global">ab 14 Jahren</span></p>
-<h3 style="margin: 6px 0 12px; font: 400 42px/1 'Special Elite', monospace">Global 1940</h3>
-<p style="margin: 0 0 18px; color: #d7d0bd">Der Zweite Weltkrieg auf einer Weltkarte mit rund 190 Landgebieten und 85 Seezonen. Gegen Freunde am selben Tisch oder gegen den Computer.</p>
-<a href="#global-1940" style="font-weight: 700; color: #d8b25a">Zur Spielvorstellung</a>
-</div>
-</div>
-</div>
-
-</section>
-<section id="coming-soon" aria-labelledby="cs-t" style="background: #e9dfcc; margin-top: 96px; border-block: 1px solid #d8cbb2">
-<div style="max-width: 1240px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 40px 56px; align-items: center">
-<div style="flex: 1 1 420px; min-width: 0">
-<p style="margin: 0 0 10px; font-weight: 700; font-size: 15px; color: #d63a2a">Als Nächstes</p>
-<h2 id="cs-t" class="hd" style="margin: 0; font-size: 60px; line-height: 1">Coming Soon</h2>
-<p style="margin: 14px 0 0; font-size: 18px; max-width: 52ch; color: #4d463c">Als nächsten Schritt entwickeln wir unsere Spiele so weiter, dass Sie alle auch auf Mobilgeräten wie Handys oder Tablets weiterspielen können.</p>
-<p style="margin: 12px 0 0; font-size: 18px; max-width: 52ch; color: #4d463c">Sie starten ein Spiel im Browser, speichern es und spielen es am Weg in die Arbeit auf Ihrem Mobiltelefon weiter. Wenn Sie wieder zuhause ankommen, spielen Sie Ihren Spielstand vom Handy am Rechner weiter.</p>
-<div style="display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; font-size: 14px; font-weight: 700">
-<span style="background: #1d1a16; color: #f4efe6; padding: 7px 14px; border-radius: 99px">Ein Spielstand für alle Geräte</span>
-<span style="background: #fffdf8; border: 1px solid #d8cbb2; padding: 6px 13px; border-radius: 99px">Rechner</span>
-<span style="background: #fffdf8; border: 1px solid #d8cbb2; padding: 6px 13px; border-radius: 99px">Handy</span>
-<span style="background: #fffdf8; border: 1px solid #d8cbb2; padding: 6px 13px; border-radius: 99px">Tablet</span>
-</div>
-</div>
-<div style="flex: 1 1 420px; min-width: 0; max-width: 520px; margin: 0 auto">
-<img src="img/geraete.jpg" alt="Derselbe Spielstand auf Laptop und Handy: zuhause am Rechner gespeichert, unterwegs am Handy weitergespielt und wieder zurück" width="1200" height="896" loading="lazy" style="display: block; width: 100%; height: auto; border-radius: 16px; box-shadow: 0 18px 40px -16px rgba(29,26,22,.45)">
-</div>
-</div>
-<div class="csv">
-<figure class="csv-win">
-<div class="csv-play">
+<div class="cs cs2">
+<figure class="vid"><div class="csv-play">
 <video id="csvid" muted loop playsinline preload="metadata" poster="img/coming-soon.jpg" aria-label="Symbolvideo: Ein Spieler verwaltet abends am Rechner seinen Fußballverein in Der Ankick und spielt danach im Bus auf dem Handy weiter" width="854" height="480"><source src="img/coming-soon.mp4" type="video/mp4"></video>
 <button type="button" id="csbtn" class="csv-btn" aria-pressed="false" aria-label="Video abspielen"><span aria-hidden="true">▶</span></button>
 <span class="csv-tag">Symbolvideo</span>
-</div>
-</figure>
-<div class="csv-txt">
-<p style="margin: 0 0 8px; font-weight: 700; font-size: 15px; color: #d63a2a">So soll es aussehen</p>
-<h3 class="hd" style="margin: 0; font-size: 40px; line-height: 1">Zuhause anpfeifen, unterwegs weiterspielen</h3>
-<p style="margin: 12px 0 0; font-size: 17px; color: #4d463c">Am Rechner die Aufstellung festlegen, später im Bus am Handy weitermachen – mit demselben Spielstand, ohne etwas zu übertragen.</p>
+</div></figure>
+<div>
+<h3>Zuhause anpfeifen, unterwegs weiterspielen</h3>
+<p>Am Rechner die Aufstellung festlegen, später im Bus am Handy weitermachen – mit demselben Spielstand, ohne etwas zu übertragen.</p>
 </div>
 </div>
-</div>
-</section>
+</div></section>
 
-<section id="preise" style="background: #1d1a16; color: #f4efe6">
-<div style="max-width: 1240px; margin: 0 auto; padding: 96px 24px">
-<div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-end; justify-content: space-between; margin-bottom: 40px">
-<div><h2 class="hd" style="margin: 0; font-size: 60px; line-height: 1">Ein Abo, alle Spiele</h2><p style="margin: 12px 0 0; color: #b3a998; max-width: 52ch">Kein Einzelkauf, keine Zusatzkäufe im Spiel – ein Abo schaltet alles frei. Kündigen Sie jederzeit zum Ende des Abrechnungszeitraums.</p></div>
+<section id="preise" class="abs"><div class="w">
+<div class="kopf"><h2>Ein Abo, alle Spiele</h2><p>Kein Einzelkauf, keine Zusatzkäufe im Spiel – ein Abo schaltet alles frei. Kündigen Sie jederzeit zum Ende des Abrechnungszeitraums.</p></div>
+<div class="plans">
+<div class="plan"><h3>Probe</h3><p class="sub">7 Tage, endet automatisch</p>
+<ul><li>Alle drei Spiele vollständig</li><li>1 Spielstand pro Spiel</li><li>Keine Zahlungsdaten nötig</li></ul>
+<a class="knopf" href="#preise">Kostenlos testen</a><button type="button" class="mehr" data-plan="probe">Zu den Details</button></div>
+<div class="plan emp"><span class="tag">Empfohlen</span><h3>Spieler</h3><p class="sub">Monatlich oder jährlich, jederzeit kündbar</p>
+<ul><li>Alle Spiele, auch neue</li><li>5–30 Speicherplätze je Spiel</li><li>Mehrspieler und Ranglisten</li></ul>
+<a class="knopf gold" href="#preise">Abo starten</a><button type="button" class="mehr" data-plan="spieler">Zu den Details</button></div>
+<div class="plan"><h3>Familie &amp; Freunde</h3><p class="sub">Ein Abo für bis zu 4 Personen</p>
+<ul><li>Bis zu 4 eigene Konten</li><li>Gemeinsame Mehrspieler-Partien</li><li>Eine Rechnung für alle</li></ul>
+<a class="knopf" href="#preise">Familien-Abo starten</a><button type="button" class="mehr" data-plan="familie">Zu den Details</button></div>
 </div>
-<div class="plans" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
-<div style="background: #26221d; border: 1px solid #3a342b; border-radius: 18px; padding: 32px">
-<p class="hd" style="margin: 0; font-size: 48px; line-height: 1">Probe</p>
-<p style="margin: 8px 0 20px; color: #b3a998; font-size: 15px">7 Tage, endet automatisch</p>
-<p style="margin: 0 0 6px; font-size: 15px">Alle drei Spiele vollständig</p><p style="margin: 0 0 6px; font-size: 15px">1 Spielstand pro Spiel</p><p style="margin: 0 0 26px; font-size: 15px">Keine Zahlungsdaten nötig</p>
-<a href="#preise" style="display: block; text-align: center; text-decoration: none; font-weight: 700; border: 1.5px solid #f4efe6; color: #f4efe6; padding: 13px; border-radius: 12px">Kostenlos testen</a>
-<button type="button" data-plan="probe" style="display: block; margin: 14px 0 0 auto; border: 0; background: none; padding: 8px 2px; min-height: 40px; font: 700 15px Figtree, sans-serif; color: #f4efe6; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Zu den Details →</button>
-</div>
-<div style="background: #f4efe6; color: #1d1a16; border-radius: 18px; padding: 32px; position: relative; box-shadow: 0 0 0 3px #d63a2a">
-<span style="position: absolute; top: -14px; left: 32px; background: #d63a2a; color: #fff; font-size: 13px; font-weight: 700; padding: 5px 12px; border-radius: 99px">Empfohlen</span>
-<p class="hd" style="margin: 0; font-size: 48px; line-height: 1">Spieler</p>
-<p style="margin: 8px 0 20px; color: #6b6358; font-size: 15px">Monatlich oder jährlich, jederzeit kündbar</p>
-<p style="margin: 0 0 6px; font-size: 15px">Alle Spiele, auch neue</p><p style="margin: 0 0 6px; font-size: 15px">5–30 Speicherplätze je Spiel</p><p style="margin: 0 0 26px; font-size: 15px">Mehrspieler und Ranglisten</p>
-<a href="#preise" style="display: block; text-align: center; text-decoration: none; font-weight: 700; background: #d63a2a; color: #fff; padding: 14px; border-radius: 12px">Abo starten</a>
-<button type="button" data-plan="spieler" style="display: block; margin: 14px 0 0 auto; border: 0; background: none; padding: 8px 2px; min-height: 40px; font: 700 15px Figtree, sans-serif; color: #1d1a16; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Zu den Details →</button>
-</div>
-<div style="background: #26221d; border: 1px solid #3a342b; border-radius: 18px; padding: 32px">
-<p class="hd" style="margin: 0; font-size: 48px; line-height: 1">Familie &amp; Freunde</p>
-<p style="margin: 8px 0 20px; color: #b3a998; font-size: 15px">Ein Abo für bis zu 4 Personen</p>
-<p style="margin: 0 0 6px; font-size: 15px">Bis zu 4 eigene Konten</p><p style="margin: 0 0 6px; font-size: 15px">Gemeinsame Mehrspieler-Partien</p><p style="margin: 0 0 26px; font-size: 15px">Eine Rechnung für alle</p>
-<a href="#preise" style="display: block; text-align: center; text-decoration: none; font-weight: 700; border: 1.5px solid #f4efe6; color: #f4efe6; padding: 13px; border-radius: 12px">Familien-Abo starten</a>
-<button type="button" data-plan="familie" style="display: block; margin: 14px 0 0 auto; border: 0; background: none; padding: 8px 2px; min-height: 40px; font: 700 15px Figtree, sans-serif; color: #f4efe6; text-decoration: underline; text-underline-offset: 4px; cursor: pointer">Zu den Details →</button>
-</div>
-</div>
-<p style="margin: 24px 0 0; font-size: 14px; color: #8f8576">Zahlung per Karte, SEPA-Lastschrift oder PayPal.</p>
-</div>
-</section>
+<p class="fein">Zahlung per Karte, SEPA-Lastschrift oder PayPal.</p>
+</div></section>
 
-<section id="ablauf" style="max-width: 1240px; margin: 0 auto; padding: 100px 24px 0">
-<h2 class="hd" style="margin: 0 0 36px; font-size: 60px; line-height: 1">In drei Minuten am Spieltisch</h2>
-<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
-<div style="background: #fffdf8; border: 1px solid #e2d9c9; border-radius: 18px; padding: 30px"><p class="hd" style="margin: 0; width: 52px; height: 52px; border-radius: 50%; background: #d63a2a; color: #fff; font-size: 30px; line-height: 52px; text-align: center">1</p><h3 style="margin: 18px 0 8px; font-size: 22px">Abo wählen</h3><p style="margin: 0; color: #4d463c">Probe, Spieler oder Familie – monatlich oder jährlich.</p></div>
-<div style="background: #fffdf8; border: 1px solid #e2d9c9; border-radius: 18px; padding: 30px"><p class="hd" style="margin: 0; width: 52px; height: 52px; border-radius: 50%; background: #d63a2a; color: #fff; font-size: 30px; line-height: 52px; text-align: center">2</p><h3 style="margin: 18px 0 8px; font-size: 22px">Konto anlegen</h3><p style="margin: 0; color: #4d463c">E-Mail und Passwort, Bestätigungslink anklicken, bezahlen.</p></div>
-<div style="background: #fffdf8; border: 1px solid #e2d9c9; border-radius: 18px; padding: 30px"><p class="hd" style="margin: 0; width: 52px; height: 52px; border-radius: 50%; background: #d63a2a; color: #fff; font-size: 30px; line-height: 52px; text-align: center">3</p><h3 style="margin: 18px 0 8px; font-size: 22px">Losspielen</h3><p style="margin: 0; color: #4d463c">Spiel auswählen, Spielstand wählen – auf jedem Gerät mit Browser.</p></div>
-</div>
-</section>
+<section id="ablauf" class="abs"><div class="w">
+<div class="kopf"><h2>In drei Minuten am Spieltisch</h2></div>
+<ol class="schritte">
+<li><h3>Abo wählen</h3><p>Probe, Spieler oder Familie – monatlich oder jährlich.</p></li>
+<li><h3>Konto anlegen</h3><p>E-Mail und Passwort, Bestätigungslink anklicken, bezahlen.</p></li>
+<li><h3>Losspielen</h3><p>Spiel auswählen, Spielstand wählen – auf jedem Gerät mit Browser.</p></li>
+</ol>
+</div></section>
 
-<section style="max-width: 1240px; margin: 0 auto; padding: 100px 24px 0">
-<div style="display: flex; flex-wrap: wrap; border-radius: 18px; overflow: hidden; background: #0d1835; color: #eef2fb">
-<img src="img/piraten.jpg" alt="Karikatur: ein Pirat entert einen Frachter" style="flex: 1 1 320px; min-width: 0; width: 320px; max-height: 380px; object-fit: cover">
-<div style="flex: 999 1 460px; min-width: 0; padding: 48px">
-<p class="hd" style="margin: 0; font-size: 46px; line-height: 1.02">Jeden Monat etwas Neues auf hoher See, am Platz und an der Front.</p>
-<p style="margin: 16px 0 26px; color: #c7d2ec; max-width: 52ch">Abonnenten bekommen Erweiterungen, neue Ereignisse und Saison-Updates automatisch – die Spiele wachsen mit.</p>
-<a href="#preise" style="display: inline-block; text-decoration: none; font-weight: 700; background: #d63a2a; color: #fff; padding: 14px 24px; border-radius: 12px">Abo starten</a>
-</div>
-</div>
-</section>
+<section class="abs"><div class="w"><div class="neu">
+<img src="img/piraten.jpg" alt="Karikatur: ein Pirat entert einen Frachter" loading="lazy">
+<div><h2>Jeden Monat etwas Neues auf hoher See, am Platz und an der Front.</h2>
+<p>Abonnenten bekommen Erweiterungen, neue Ereignisse und Saison-Updates automatisch – die Spiele wachsen mit.</p>
+<a class="knopf gold" href="#preise">Abo starten</a></div>
+</div></div></section>
 
-<section id="fragen" style="max-width: 860px; margin: 0 auto; padding: 100px 24px 110px">
-<h2 class="hd" style="margin: 0 0 24px; font-size: 60px; line-height: 1">Fragen</h2>
-<details style="border-top: 1px solid #d9cfbd; padding: 18px 0"><summary style="font-weight: 700; font-size: 19px; cursor: pointer">Kann ich jederzeit kündigen?</summary><p style="margin: 10px 0 0; color: #4d463c">Ja, mit einem Klick im Konto. Das Abo läuft bis zum Ende des bezahlten Zeitraums weiter.</p></details>
-<details style="border-top: 1px solid #d9cfbd; padding: 18px 0"><summary style="font-weight: 700; font-size: 19px; cursor: pointer">Was passiert mit meinen Spielständen nach der Kündigung?</summary><p style="margin: 10px 0 0; color: #4d463c">Sie bleiben nach der Kündigung 6 Monate lang gespeichert. Wer zurückkommt, spielt genau dort weiter. Danach werden sie unwiderruflich gelöscht.</p></details>
-<details style="border-top: 1px solid #d9cfbd; padding: 18px 0"><summary style="font-weight: 700; font-size: 19px; cursor: pointer">Brauche ich eine Installation?</summary><p style="margin: 10px 0 0; color: #4d463c">Nein. Alle Spiele laufen in aktuellen Browsern am Computer und am Tablet.</p></details>
-<details style="border-top: 1px solid #d9cfbd; border-bottom: 1px solid #d9cfbd; padding: 18px 0"><summary style="font-weight: 700; font-size: 19px; cursor: pointer">Ich habe schon einen Zugang zu Die Erben oder Der Ankick.</summary><p style="margin: 10px 0 0; color: #4d463c">Ihr bestehendes Konto wird übernommen – melden Sie sich einfach an und wählen Sie ein Abo.</p></details>
-</section>
+<section id="fragen" class="abs"><div class="w"><div class="fragen">
+<div class="kopf"><h2>Fragen</h2></div>
+<details><summary>Kann ich jederzeit kündigen?</summary><p>Ja, mit einem Klick im Konto. Das Abo läuft bis zum Ende des bezahlten Zeitraums weiter.</p></details>
+<details><summary>Was passiert mit meinen Spielständen nach der Kündigung?</summary><p>Sie bleiben nach der Kündigung 6 Monate lang gespeichert. Wer zurückkommt, spielt genau dort weiter. Danach werden sie unwiderruflich gelöscht.</p></details>
+<details><summary>Brauche ich eine Installation?</summary><p>Nein. Alle Spiele laufen in aktuellen Browsern am Computer und am Tablet.</p></details>
+<details><summary>Ich habe schon einen Zugang zu Die Erben oder Der Ankick.</summary><p>Ihr bestehendes Konto wird übernommen – melden Sie sich einfach an und wählen Sie ein Abo.</p></details>
+</div></div></section>
 
 </main>
 <main id="view-die-erben" class="view erb" hidden>
@@ -315,7 +374,7 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 .erb .steps{counter-reset:s;list-style:none;padding:0;margin:16px 0;display:grid;gap:10px}
 .erb .steps li{counter-increment:s;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}
 .erb .steps li::before{content:counter(s);width:36px;height:36px;border-radius:50%;background:var(--c2);color:#fff;display:grid;place-items:center;font-weight:700}
-.erb .btn{border-color:#c5cde4;background:#fff}.erb .btn.pri{background:var(--c2);border-color:var(--c2)}
+.erb .btn{border-color:#c5cde4;background:#fff}.erb .btn.pri{background:var(--c2);border-color:var(--c2);color:#fff}
 @media(max-width:860px){.erb .ehero,.erb .two{grid-template-columns:1fr}.erb .facts{grid-template-columns:repeat(3,minmax(0,1fr))}.erb .feat{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.erb .feat{grid-template-columns:1fr}.erb .frame{max-width:320px}}
 </style>
@@ -455,19 +514,14 @@ a{color:#1d1a16}a:hover{color:#d63a2a}
 </div></section>
 <section class="band"><div class="wrap"><h2>Am Lagetisch</h2><p style="max-width:66ch">Eine eigene Weltkarte mit echten Kontinentformen: gut 190 Landgebiete und 85 benannte Seezonen. Schlachten werden Runde für Runde ausgewürfelt, Verluste wählen menschliche Spieler selbst. Jeder Zug lässt sich zurücknehmen, der Spielstand wird automatisch gespeichert.</p><button class="btn pri" data-play="global">Jetzt spielen</button></div></section>
 </main>
-<section id="fehler" aria-label="Fehler melden" style="border-top: 1px solid #e2d9c9">
-<div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; justify-content: center; text-align: center">
-<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#d63a2a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 016 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6.5 9C4.6 8.8 3 7.2 3 5.2M6 13H2M3 21c0-2.1 1.7-3.8 3.8-4M20.97 5.2c0 2-1.6 3.6-3.5 3.8M22 13h-4M17.2 17c2.1.2 3.8 1.9 3.8 4"/></svg>
-<p style="margin: 0; font-size: 19px; font-weight: 600">Fehler gefunden? Dann informieren Sie uns <button type="button" id="bugbtn" style="border: 0; background: #d63a2a; color: #fff; font: 800 17px Figtree, sans-serif; letter-spacing: .3em; padding: 9px 10px 9px 16px; border-radius: 10px; cursor: pointer; min-height: 44px; vertical-align: middle">→ HIER ←</button></p>
-</div>
-</section>
-<footer style="border-top: 1px solid #e2d9c9">
-<div style="max-width: 1240px; margin: 0 auto; padding: 28px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; justify-content: space-between; font-size: 14px; color: #6b6358">
+<section id="fehler" class="fehler" aria-label="Fehler melden"><div class="w">
+<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#f0b74a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.9 1.9M16 2l-1.9 1.9M9 7.1V6a3 3 0 016 0v1.1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 014-4h4a4 4 0 014 4v3c0 3.3-2.7 6-6 6zM12 20v-9M6.5 9C4.6 8.8 3 7.2 3 5.2M6 13H2M3 21c0-2.1 1.7-3.8 3.8-4M20.97 5.2c0 2-1.6 3.6-3.5 3.8M22 13h-4M17.2 17c2.1.2 3.8 1.9 3.8 4"/></svg>
+<p>Fehler gefunden? Dann informieren Sie uns <button type="button" id="bugbtn">→ HIER ←</button></p>
+</div></section>
+<footer class="fuss"><div class="w">
 <span>© Tonisteiner Spiele · [FIRMA, ADRESSE]</span>
-<nav style="display: flex; gap: 20px; flex-wrap: wrap"><a href="#top">Impressum</a><a href="#top">Datenschutz</a><a href="#top">AGB</a><a href="#top">Widerrufsbelehrung</a><a href="#top">Kontakt</a></nav>
-</div>
-</footer>
-</div>
+<nav aria-label="Rechtliches"><a href="#top">Impressum</a><a href="#top">Datenschutz</a><a href="#top">AGB</a><a href="#top">Widerrufsbelehrung</a><a href="#top">Kontakt</a></nav>
+</div></footer>
 
 
 
@@ -577,6 +631,7 @@ async function api(p,opt={}){
 }
 function setMe(u){
   ME=u||null;const b=$('#loginbtn'),adm=$('#admlink');
+  document.body.classList.toggle('angemeldet',!!(ME&&!ME.mustChange));
   if(ME){b.textContent='Abmelden ('+(ME.display||ME.username)+')';b.setAttribute('href','#abmelden')}
   else{b.textContent='Anmelden';b.setAttribute('href','#anmelden')}
   adm.hidden=!(ME&&ME.admin&&!ME.mustChange);
